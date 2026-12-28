@@ -1,0 +1,12 @@
+node_modules/
+mobile/node_modules/
+mobile/.expo/
+voice-cloner/.venv/
+data/voice-samples/
+dist/
+.DS_Store
+*.log
+*.mp3.tmp
+__pycache__/
+*.pyc
+

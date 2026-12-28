@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="description" content="Brief25 — Top 25 news stories as a visual slideshow with seamless English and Hindi background audio." />
+  <title>Brief25 — Top 25 News Slideshow &amp; Audio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Slim Single-Row Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">BRIEF<span class="brand-accent">25</span></div>
+          <div id="editionLabel" class="brand-subtitle">Evening Edition • Top 25</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="segmented" role="group" aria-label="Language switch">
+          <button id="langEnBtn" class="seg-btn is-active" data-lang="en" type="button">EN</button>
+          <button id="langHiBtn" class="seg-btn" data-lang="hi" type="button">हिन्दी</button>
+        </div>
+
+        <button id="queueBtn" class="icon-btn" type="button" title="All stories (Q)" aria-label="Open story queue">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="12" x2="16" y2="12"></line>
+            <line x1="4" y1="18" x2="12" y2="18"></line>
+            <polygon points="16,14 21,17 16,20" fill="currentColor" stroke="none"></polygon>
+          </svg>
+          <span class="btn-label-desktop" data-i18n="queue">Queue</span>
+        </button>
+
+        <button id="settingsBtn" class="icon-btn" type="button" title="Audio &amp; voice settings" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.08 1.24.5 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66.08-1.24.5-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Single Scrollable Filter Row: Top 10/25 + Categories -->
+    <div class="filter-row">
+      <div class="segmented segmented-compact" role="group" aria-label="Briefing length">
+        <button id="limit10Btn" class="seg-btn is-active" data-limit="10" type="button">Top 10</button>
+        <button id="limit25Btn" class="seg-btn" data-limit="25" type="button">Top 25</button>
+      </div>
+      <nav id="categoryStrip" class="category-strip" aria-label="Story categories"></nav>
+    </div>
+
+    <!-- Main Slideshow Stage -->
+    <main class="stage-wrap">
+      <!-- Segmented Progress Bar -->
+      <div id="progressBar" class="progress-segments" role="tablist" aria-label="Story progress"></div>
+
+      <!-- Cinematic Slide Card -->
+      <section id="slideCard" class="slide-card" aria-live="polite">
+        <div id="slideBackdrop" class="slide-backdrop" aria-hidden="true"></div>
+        <div class="slide-scrim" aria-hidden="true"></div>
+
+        <!-- Edge Click Zones with Desktop Hover Chevrons -->
+        <button id="prevZone" class="edge-zone edge-prev" type="button" aria-label="Previous story">
+          <span class="hover-chevron" aria-hidden="true">‹</span>
+        </button>
+        <button id="nextZone" class="edge-zone edge-next" type="button" aria-label="Next story">
+          <span class="hover-chevron" aria-hidden="true">›</span>
+        </button>
+
+        <!-- Slide Inner Content -->
+        <div class="slide-content">
+          <div class="slide-meta-row">
+            <div class="meta-left">
+              <span id="storyCounter" class="counter-pill">01 / 25</span>
+              <span id="categoryBadge" class="category-badge">India</span>
+              <span id="publishedAgo" class="meta-muted">18m ago</span>
+            </div>
+            <div class="meta-right">
+              <div id="speakingIndicator" class="speaking-indicator" hidden>
+                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span data-i18n="onAir">ON AIR</span>
+              </div>
+              <span id="durationBadge" class="meta-muted">~34s</span>
+            </div>
+          </div>
+
+          <div class="slide-body">
+            <h1 id="storyHeadline" class="story-headline">Loading briefing…</h1>
+            <p id="storySummary" class="story-summary"></p>
+
+            <!-- Compact 2-Line Live Subtitle Bar (shown while playing when full CC is off) -->
+            <div id="liveCaptionBar" class="live-caption-bar" hidden aria-live="polite"></div>
+
+            <!-- Collapsible Full Sentence-Synced Transcript (toggled with CC) -->
+            <div id="transcriptBox" class="transcript-box" hidden aria-label="Audio transcript"></div>
+          </div>
+
+          <div class="slide-footer">
+            <div class="slide-actions">
+              <button id="keyPointsBtn" class="pill-btn pill-primary" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span data-i18n="keyPoints">Key Points</span>
+              </button>
+
+              <button id="ccToggleBtn" class="pill-btn pill-ghost" type="button" aria-pressed="false" title="Toggle full transcript (C)">
+                <span data-i18n="cc">CC</span>
+              </button>
+
+              <button id="saveBtn" class="pill-btn pill-ghost" type="button" aria-pressed="false" title="Save story (B)">
+                <svg id="saveIcon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span id="saveLabel" data-i18n="save">Save</span>
+              </button>
+
+              <button id="shareBtn" class="pill-btn pill-ghost" type="button" title="Share this story">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span data-i18n="share">Share</span>
+              </button>
+
+              <a id="sourceLink" class="pill-btn pill-ghost" href="#" target="_blank" rel="noopener noreferrer">
+                <span id="sourceName">Source</span>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </a>
+            </div>
+            <div class="hint-row" data-i18n="swipeHint">← → keys • Space play • C transcript</div>
+          </div>
+        </div>
+
+        <!-- Subtle Paused First-Tap Play Overlay -->
+        <button id="tapPlayOverlay" class="tap-play-overlay" type="button" aria-label="Start audio briefing">
+          <span class="tap-play-circle">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <polygon points="8,5 19,12 8,19"></polygon>
+            </svg>
+          </span>
+          <span id="tapPlayLabel" class="tap-play-label">Tap to start briefing</span>
+        </button>
+
+        <!-- "All Caught Up!" End-of-Briefing Overlay -->
+        <div id="completionOverlay" class="completion-overlay" hidden role="dialog" aria-labelledby="compTitle">
+          <button id="closeCompBtn" class="icon-btn comp-close" type="button" aria-label="Close summary">✕</button>
+          <div class="comp-badge" aria-hidden="true">✓</div>
+          <h2 id="compTitle" class="comp-title" data-i18n="caughtUpTitle">You’re all caught up!</h2>
+          <p id="compSub" class="comp-sub">25 / 25 stories finished</p>
+          <div class="comp-actions">
+            <button id="compReplayBtn" class="pill-btn pill-primary" type="button" data-i18n="replay">Replay from #1</button>
+            <button id="compSwitchLangBtn" class="pill-btn pill-ghost" type="button">Switch to हिन्दी</button>
+            <button id="compShareBtn" class="pill-btn pill-ghost" type="button" data-i18n="shareApp">Share Brief25</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Decluttered Bottom Broadcast Control Dock -->
+    <footer class="control-dock">
+      <div class="dock-meter" aria-hidden="true">
+        <div id="dockMeterFill" class="dock-meter-fill"></div>
+      </div>
+
+      <div class="dock-row">
+        <div class="dock-meta">
+          <span id="dockIndexText">01 / 25</span>
+          <span class="dock-sep">•</span>
+          <span id="dockElapsedText">0:00</span>
+          <span class="dock-muted">/</span>
+          <span id="dockTotalText" class="dock-muted">~13m</span>
+        </div>
+
+        <div class="dock-center">
+          <button id="prevBtn" class="ctrl-btn" type="button" title="Previous story (←)" aria-label="Previous story">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <rect x="5" y="5" width="2.5" height="14" rx="1"></rect>
+              <polygon points="19,5 8.5,12 19,19"></polygon>
+            </svg>
+          </button>
+
+          <button id="playPauseBtn" class="ctrl-btn ctrl-primary" type="button" title="Play / Pause (Space)" aria-label="Play briefing">
+            <svg id="playIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <polygon points="7,4.5 20,12 7,19.5"></polygon>
+            </svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" hidden>
+              <rect x="6" y="4.5" width="4.5" height="15" rx="1.2"></rect>
+              <rect x="13.5" y="4.5" width="4.5" height="15" rx="1.2"></rect>
+            </svg>
+          </button>
+
+          <button id="nextBtn" class="ctrl-btn" type="button" title="Next story (→)" aria-label="Next story">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <polygon points="5,5 15.5,12 5,19"></polygon>
+              <rect x="16.5" y="5" width="2.5" height="14" rx="1"></rect>
+            </svg>
+          </button>
+        </div>
+
+        <div class="dock-right">
+          <button id="rateBtn" class="chip-btn" type="button" title="Playback speed">1.0x</button>
+          <button id="ambientBtn" class="chip-btn" type="button" title="Background music (M)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+            <span data-i18n="music">Music</span>
+          </button>
+          <button id="autoAdvanceBtn" class="chip-btn is-on" type="button" title="Auto-advance to next story" aria-pressed="true">
+            <span data-i18n="auto">Auto</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Floating Toast Notice (never shifts layout) -->
+  <div id="statusNotice" class="status-notice" hidden role="status" aria-live="polite"></div>
+
+  <!-- Backdrop for Drawer / Modals -->
+  <div id="overlayBackdrop" class="overlay-backdrop" hidden></div>
+
+  <!-- Slide-out Queue Drawer -->
+  <aside id="queueDrawer" class="drawer" aria-hidden="true" aria-label="Story queue">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" data-i18n="allStories">All Stories</h2>
+        <p id="queueMeta" class="drawer-sub">10 stories • 0 played</p>
+      </div>
+      <button id="closeQueueBtn" class="icon-btn" type="button" aria-label="Close queue">✕</button>
+    </div>
+    <div class="drawer-tabs" role="tablist" aria-label="Queue filter">
+      <button id="queueAllTab" class="seg-btn is-active" type="button" data-qtab="all">All</button>
+      <button id="queueSavedTab" class="seg-btn" type="button" data-qtab="saved">Saved (0)</button>
+    </div>
+    <div id="queueList" class="queue-list"></div>
+  </aside>
+
+  <!-- Key Points & Source Modal -->
+  <div id="keyPointsModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="kpTitle">
+    <div class="modal-header">
+      <div>
+        <span id="kpCategory" class="category-badge">India</span>
+        <h2 id="kpTitle" class="modal-title">Key Points</h2>
+      </div>
+      <button id="closeKpBtn" class="icon-btn" type="button" aria-label="Close key points">✕</button>
+    </div>
+    <div class="modal-body">
+      <ul id="kpList" class="kp-list"></ul>
+      <div class="kp-source-box">
+        <span class="meta-muted" data-i18n="sourceLabel">Reported by</span>
+        <a id="kpSourceLink" href="#" target="_blank" rel="noopener noreferrer">Source ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio & Voice Settings Modal -->
+  <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="settingsTitle">
+    <div class="modal-header">
+      <h2 id="settingsTitle" class="modal-title" data-i18n="audioSettings">Audio &amp; Voice Settings</h2>
+      <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close settings">✕</button>
+    </div>
+    <div class="modal-body settings-grid">
+      <div id="activeVoiceBadge" class="active-voice-badge">Voice: Loading…</div>
+
+      <label class="field">
+        <span class="field-label" data-i18n="englishVoice">English Female Voice (en-IN / en)</span>
+        <select id="enVoiceSelect" class="field-select"></select>
+      </label>
+
+      <label class="field">
+        <span class="field-label" data-i18n="hindiVoice">Hindi Female Voice (hi-IN)</span>
+        <select id="hiVoiceSelect" class="field-select"></select>
+      </label>
+
+      <div id="voiceWarning" class="inline-note" hidden></div>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title" data-i18n="transitionChime">Transition chime</div>
+          <div class="toggle-desc" data-i18n="transitionChimeDesc">Soft studio tone when advancing slides</div>
+        </div>
+        <input id="chimeToggle" type="checkbox" checked />
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title" data-i18n="wakeLock">Keep screen on</div>
+          <div class="toggle-desc" data-i18n="wakeLockDesc">Prevent display sleep while playing slideshow</div>
+        </div>
+        <input id="wakeLockToggle" type="checkbox" />
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title" data-i18n="liveFeed">Try live RSS headlines</div>
+          <div class="toggle-desc" data-i18n="liveFeedDesc">Fetches Google News India RSS (English) with curated fallback</div>
+        </div>
+        <button id="loadLiveBtn" class="chip-btn" type="button" data-i18n="refresh">Load Live</button>
+      </label>
+
+      <p class="settings-footnote" data-i18n="protoNote">
+        Prototype uses browser speech synthesis (free, zero keys). Production uses pre-generated Sarvam / Azure Neural MP3s served from CDN for natural Indian voices and lock-screen background audio.
+      </p>
+      <a class="studio-link-btn" href="./studio">Open Creator Studio (Record Voiceover) ↗</a>
+    </div>
+  </div>
+
+  <script src="./app.js" type="module"></script>
+</body>
+</html>

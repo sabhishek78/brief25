@@ -1,0 +1,18 @@
+{
+  "name": "Brief25 — Bilingual News Briefing",
+  "short_name": "Brief25",
+  "description": "Top 25 stories as a visual slideshow with seamless English and Hindi background audio.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23090D16'/%3E%3Ccircle cx='96' cy='96' r='64' fill='%23F59E0B' fill-opacity='0.14' stroke='%23F59E0B' stroke-width='5'/%3E%3Crect x='66' y='78' width='12' height='36' rx='6' fill='%23F59E0B'/%3E%3Crect x='90' y='58' width='12' height='76' rx='6' fill='%2314B8A6'/%3E%3Crect x='114' y='72' width='12' height='48' rx='6' fill='%23F59E0B'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

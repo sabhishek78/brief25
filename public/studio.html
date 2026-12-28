@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brief25 Studio — Voiceover &amp; AI Voice Clone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/studio.css?v=2" />
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <div class="brand-title">BRIEF<span>25</span> STUDIO</div>
+          <div id="progressStats" class="brand-sub">0/25 EN • 0/25 HI recorded</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="refreshRssBtn" class="ghost-btn" type="button" title="Draft fresh headlines from Google News India RSS">Fetch Today’s News</button>
+        <button id="exportYtBtn" class="ghost-btn" type="button" title="Download YouTube &amp; Shorts/Reels script pack">Export YouTube Pack</button>
+        <button id="restoreCuratedBtn" class="ghost-btn" type="button" title="Restore the curated sample Top 25 edition">Restore Sample</button>
+        <div class="segmented" role="group" aria-label="Recording language">
+          <button id="langEnBtn" class="seg-btn is-active" type="button">EN</button>
+          <button id="langHiBtn" class="seg-btn" type="button">हिन्दी</button>
+        </div>
+        <a class="link-btn" href="/">Open Player ↗</a>
+      </div>
+    </header>
+
+    <!-- AI Voice Clone Panel (Local Free XTTS-v2) -->
+    <section class="clone-panel" aria-label="AI Voice Clone">
+      <div class="clone-header">
+        <div>
+          <div class="clone-title-row">
+            <h2 class="clone-title">AI Voice Clone (Free Local XTTS-v2)</h2>
+            <span id="engineStatusPill" class="engine-pill is-warn">Checking engine…</span>
+          </div>
+          <p class="clone-sub">
+            Record or upload a clean 15–45s sample of your voice once, then auto-generate English &amp; Hindi stories locally.
+          </p>
+        </div>
+        <button id="copySetupBtn" class="ghost-btn" type="button" hidden>Copy Setup Command</button>
+      </div>
+
+      <div class="clone-grid">
+        <!-- Sample Column -->
+        <div class="clone-box">
+          <div class="clone-box-label">1. YOUR VOICE SAMPLE (MONO 22.05 kHz WAV)</div>
+          <div class="clone-actions">
+            <button id="recordSampleBtn" class="record-btn record-btn-sm" type="button">
+              <span class="rec-dot" aria-hidden="true"></span>
+              <span id="recordSampleLabel">Record Voice Sample</span>
+            </button>
+            <label class="ghost-btn file-btn">
+              Upload Audio File
+              <input id="uploadSampleInput" type="file" accept="audio/*" hidden />
+            </label>
+            <button id="deleteSampleBtn" class="danger-btn btn-sm" type="button" hidden>Delete Sample</button>
+          </div>
+          <div id="samplePreviewWrap" class="sample-preview-wrap" hidden>
+            <audio id="samplePreview" controls preload="metadata"></audio>
+            <div id="sampleMeta" class="sample-meta">Saved voice sample</div>
+          </div>
+        </div>
+
+        <!-- Generate Column -->
+        <div class="clone-box">
+          <div class="clone-box-label">2. AUTO-GENERATE NEWS IN YOUR VOICE</div>
+          <div class="clone-actions">
+            <button id="genCurrentBtn" class="primary-btn" type="button">Generate This Story</button>
+            <button id="genTop10EnBtn" class="ghost-btn" type="button">Generate Top 10 (EN)</button>
+            <button id="genTop10HiBtn" class="ghost-btn" type="button">Generate Top 10 (HI)</button>
+            <button id="genTop25Btn" class="ghost-btn" type="button">Generate Top 25</button>
+          </div>
+          <div id="cloneProgressWrap" class="clone-progress-wrap" hidden>
+            <div class="clone-progress-track">
+              <div id="cloneProgressFill" class="clone-progress-fill"></div>
+            </div>
+            <div class="clone-progress-row">
+              <span id="cloneProgressText">Starting…</span>
+              <button id="cancelCloneBtn" class="danger-btn btn-sm" type="button">Cancel</button>
+            </div>
+          </div>
+          <div id="cloneToast" class="studio-toast" hidden role="status"></div>
+        </div>
+      </div>
+
+      <p class="clone-note">
+        CPU-only PCs typically take ~25–45s per story (faster with an NVIDIA GPU). First run downloads the ~2 GB Coqui XTTS-v2 model (non-commercial CPML license).
+      </p>
+    </section>
+
+    <div class="studio-grid">
+      <!-- Left Story Rail -->
+      <aside class="story-rail">
+        <div class="rail-header">Stories (1–25)</div>
+        <div id="storyList" class="story-list"></div>
+      </aside>
+
+      <!-- Main Recording Booth -->
+      <main class="booth">
+        <div class="booth-top">
+          <div class="meta-pills">
+            <span id="storyRankPill" class="pill-rank">01 / 25</span>
+            <span id="storyCatPill" class="pill-cat">India</span>
+            <span id="savedStatusPill" class="pill-status" hidden>Saved Audio</span>
+          </div>
+          <button id="editScriptToggle" class="ghost-btn" type="button">Edit Script</button>
+        </div>
+
+        <h1 id="storyHeadline" class="booth-headline">Loading stories…</h1>
+        <p id="storySummary" class="booth-summary"></p>
+
+        <!-- Teleprompter Script -->
+        <section id="prompterView" class="prompter-card" aria-label="Teleprompter script">
+          <div class="prompter-label">TELEPROMPTER SCRIPT</div>
+          <p id="prompterText" class="prompter-text"></p>
+        </section>
+
+        <!-- Inline Script Editor -->
+        <section id="scriptEditor" class="editor-card" hidden>
+          <label class="field">
+            <span>Headline</span>
+            <input id="editHeadlineInput" type="text" />
+          </label>
+          <label class="field">
+            <span>Summary</span>
+            <textarea id="editSummaryInput" rows="2"></textarea>
+          </label>
+          <label class="field">
+            <span>Broadcast Script (what you read aloud)</span>
+            <textarea id="editScriptInput" rows="4"></textarea>
+          </label>
+          <div class="editor-actions">
+            <button id="saveScriptBtn" class="primary-btn" type="button">Save Script</button>
+            <button id="cancelScriptBtn" class="ghost-btn" type="button">Cancel</button>
+          </div>
+        </section>
+
+        <!-- Manual Recording Controls -->
+        <section class="recorder-card">
+          <div class="meter-row">
+            <div class="vu-track" aria-label="Microphone volume meter">
+              <div id="vuFill" class="vu-fill"></div>
+            </div>
+            <div id="recTimer" class="rec-timer">0:00</div>
+          </div>
+
+          <div class="rec-actions">
+            <button id="recordBtn" class="record-btn" type="button">
+              <span class="rec-dot" aria-hidden="true"></span>
+              <span id="recordBtnLabel">Start Recording</span>
+            </button>
+
+            <button id="saveAudioBtn" class="primary-btn" type="button" disabled>Save to Story</button>
+            <button id="deleteAudioBtn" class="danger-btn" type="button" hidden>Delete Recording</button>
+            <button id="nextStoryBtn" class="ghost-btn" type="button">Next Story →</button>
+          </div>
+
+          <div id="audioPreviewWrap" class="preview-wrap" hidden>
+            <div id="previewLabel" class="preview-label">Preview</div>
+            <audio id="audioPreview" controls preload="metadata"></audio>
+          </div>
+
+          <div id="studioToast" class="studio-toast" hidden role="status"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/studio.js" type="module"></script>
+</body>
+</html>

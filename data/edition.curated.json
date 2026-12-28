@@ -1,0 +1,1224 @@
+{
+  "editionId": "2026-12-23-evening",
+  "date": "2026-12-23",
+  "editionLabel": {
+    "en": "Evening Edition • Top 25",
+    "hi": "शाम का संस्करण • टॉप 25"
+  },
+  "updatedAt": "2026-12-23T17:30:00+05:30",
+  "stories": [
+    {
+      "id": 1,
+      "categoryKey": "india",
+      "category": {
+        "en": "India",
+        "hi": "भारत"
+      },
+      "publishedAgo": {
+        "en": "18m ago",
+        "hi": "18 मिनट पहले"
+      },
+      "durationSec": 34,
+      "source": {
+        "name": "PIB India",
+        "url": "https://pib.gov.in/"
+      },
+      "visual": {
+        "motif": "tricolor-wave",
+        "palette": [
+          "#1E293B",
+          "#0F172A",
+          "#F59E0B"
+        ]
+      },
+      "en": {
+        "headline": "High-Speed Rail Corridor Completes Key Coastal Viaduct Milestone",
+        "summary": "Engineers finished a 3.2-kilometre prestressed viaduct span ahead of winter track-laying trials.",
+        "script": "India's flagship high-speed rail corridor cleared a major engineering hurdle today. Teams completed a 3.2-kilometre coastal viaduct segment ahead of schedule. Track-laying and signalling tests along this stretch are set to begin early next quarter.",
+        "bullets": [
+          "The 3.2 km elevated span uses earthquake-resilient precast girders.",
+          "Signalling and overhead electrification crews begin mobilization in January.",
+          "Officials estimate the corridor will cut end-to-end travel time by more than half."
+        ],
+        "audioUrl": "/audio/story-01-en.mp3"
+      },
+      "hi": {
+        "headline": "हाई-स्पीड रेल कॉरिडोर ने तटीय वायाडक्ट का अहम पड़ाव पूरा किया",
+        "summary": "इंजीनियरों ने शीतकालीन ट्रैक परीक्षण से पहले 3.2 किलोमीटर लंबा तटीय एलिवेटेड हिस्सा तैयार कर लिया है।",
+        "script": "भारत के प्रमुख हाई-स्पीड रेल कॉरिडोर ने आज एक बड़ा तकनीकी पड़ाव पार कर लिया है। इंजीनियरों ने तय समय से पहले 3.2 किलोमीटर लंबा तटीय वायाडक्ट हिस्सा पूरा कर लिया। अब अगली तिमाही में इस खंड पर ट्रैक बिछाने और सिग्नलिंग परीक्षण शुरू होंगे।",
+        "bullets": [
+          "3.2 किलोमीटर के इस खंड में भूकंप-रोधी प्रीकास्ट गर्डर इस्तेमाल किए गए हैं।",
+          "जनवरी से सिग्नलिंग और ओवरहेड विद्युतीकरण का काम तेज़ होगा।",
+          "परियोजना पूरी होने पर यात्रा का समय आधे से भी कम रहने का अनुमान है।"
+        ],
+        "audioUrl": "/audio/story-01-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Vande_Bharat_Express_around_Mumbai.jpg?width=1600",
+      "fallbackImage": "/images/story-14.jpg"
+    },
+    {
+      "id": 2,
+      "categoryKey": "economy",
+      "category": {
+        "en": "Economy",
+        "hi": "अर्थव्यवस्था"
+      },
+      "publishedAgo": {
+        "en": "26m ago",
+        "hi": "26 मिनट पहले"
+      },
+      "durationSec": 33,
+      "source": {
+        "name": "RBI Bulletin",
+        "url": "https://www.rbi.org.in/"
+      },
+      "visual": {
+        "motif": "market-bars",
+        "palette": [
+          "#0F2A2E",
+          "#0B1720",
+          "#14B8A6"
+        ]
+      },
+      "en": {
+        "headline": "Domestic Services Growth Keeps Inflation Watch Balanced, Says RBI",
+        "summary": "The monthly bulletin highlights resilient urban demand alongside steady winter food supply arrivals.",
+        "script": "The Reserve Bank's latest bulletin points to a balanced economic picture heading into year-end. Services activity remains brisk across banking, logistics, and travel. Fresh winter arrivals are also helping cool vegetable prices in wholesale mandis.",
+        "bullets": [
+          "High-frequency indicators point to strong Q3 services exports.",
+          "Wholesale arrival trends suggest softer food price pressure in January.",
+          "Analysts expect policy rates to stay data-dependent in the next review."
+        ],
+        "audioUrl": "/audio/story-02-en.mp3"
+      },
+      "hi": {
+        "headline": "घरेलू सेवा क्षेत्र की रफ्तार मज़बूत, महंगाई पर नज़र संतुलित: आरबीआई",
+        "summary": "मासिक बुलेटिन में शहरी मांग की मज़बूती और सर्दी की नई फसल आवक से राहत का संकेत मिला है।",
+        "script": "रिज़र्व बैंक के ताज़ा बुलेटिन ने साल के अंत में संतुलित आर्थिक तस्वीर दिखाई है। बैंकिंग, लॉजिस्टिक्स और पर्यटन जैसे सेवा क्षेत्रों में तेज़ गति बनी हुई है। साथ ही सर्दी की नई आवक से थोक मंडियों में सब्ज़ियों के दाम नरम पड़ रहे हैं।",
+        "bullets": [
+          "तीसरी तिमाही में सेवा निर्यात के आंकड़े मज़बूत बने हुए हैं।",
+          "नई फसल आने से जनवरी में खाद्य महंगाई घटने की उम्मीद है।",
+          "विशेषज्ञों का मानना है कि अगली नीति समीक्षा आंकड़ों पर आधारित होगी।"
+        ],
+        "audioUrl": "/audio/story-02-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mumbai_skyline_BWSL.jpg?width=1600",
+      "fallbackImage": "/images/story-15.jpg"
+    },
+    {
+      "id": 3,
+      "categoryKey": "tech",
+      "category": {
+        "en": "Tech",
+        "hi": "टेक"
+      },
+      "publishedAgo": {
+        "en": "34m ago",
+        "hi": "34 मिनट पहले"
+      },
+      "durationSec": 35,
+      "source": {
+        "name": "MeitY Digital",
+        "url": "https://www.meity.gov.in/"
+      },
+      "visual": {
+        "motif": "neural-grid",
+        "palette": [
+          "#172554",
+          "#0F172A",
+          "#38BDF8"
+        ]
+      },
+      "en": {
+        "headline": "Open Indian Language Voice Dataset Crosses 18,000 Hours Milestone",
+        "summary": "Researchers released cleaner speech samples covering 22 scheduled languages for startups and civic apps.",
+        "script": "India's open-source voice AI ecosystem just got a major upgrade. A public language consortium released more than 18,000 hours of transcribed speech across 22 scheduled languages. Startups can now train sharper Hindi, Tamil, Marathi, and Bengali voice assistants at lower cost.",
+        "bullets": [
+          "Dataset includes rural accents and code-switched everyday speech.",
+          "Free commercial license opens doors for voice-first education and agri tools.",
+          "Evaluations show notable error drops on regional city and person names."
+        ],
+        "audioUrl": "/audio/story-03-en.mp3"
+      },
+      "hi": {
+        "headline": "भारतीय भाषाओं का ओपन वॉइस डेटासेट 18,000 घंटे के पार",
+        "summary": "स्टार्टअप्स और नागरिक सेवाओं के लिए 22 अनुसूचित भाषाओं के साफ ऑडियो सैंपल जारी किए गए हैं।",
+        "script": "भारत के ओपन-सोर्स वॉइस एआई इकोसिस्टम को आज बड़ा बढ़ावा मिला है। एक सार्वजनिक भाषा समूह ने 22 भारतीय भाषाओं के 18,000 घंटे से ज़्यादा ट्रांसक्राइब्ड ऑडियो जारी किए हैं। इससे स्टार्टअप्स कम लागत में बेहतर हिंदी और क्षेत्रीय भाषा के असिस्टेंट बना सकेंगे।",
+        "bullets": [
+          "डेटासेट में ग्रामीण उच्चारण और रोज़मर्रा की मिश्रित बोलचाल शामिल है।",
+          "मुक्त लाइसेंस से शिक्षा और कृषि से जुड़े वॉइस ऐप्स को फायदा मिलेगा।",
+          "परीक्षण में स्थानीय नामों और शहरों के उच्चारण की सटीकता बढ़ी है।"
+        ],
+        "audioUrl": "/audio/story-03-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Silver_and_black_studio_microphone_condenser.jpg?width=1600",
+      "fallbackImage": "/images/story-08.jpg"
+    },
+    {
+      "id": 4,
+      "categoryKey": "world",
+      "category": {
+        "en": "World",
+        "hi": "विश्व"
+      },
+      "publishedAgo": {
+        "en": "41m ago",
+        "hi": "41 मिनट पहले"
+      },
+      "durationSec": 32,
+      "source": {
+        "name": "Reuters World",
+        "url": "https://www.reuters.com/world/"
+      },
+      "visual": {
+        "motif": "globe-arcs",
+        "palette": [
+          "#1F2937",
+          "#0B1120",
+          "#A78BFA"
+        ]
+      },
+      "en": {
+        "headline": "Global Shipping Alliance Launches Faster Red Sea-to-Asia Tracking Hub",
+        "summary": "Port authorities across 14 hubs linked real-time container schedules to trim winter port congestion.",
+        "script": "A coalition of maritime authorities launched a shared digital tracking hub covering 14 major Asian and European ports. Real-time berth scheduling aims to cut container delays during the busy winter freight season. Exporters expect tighter arrival windows for electronics and apparel shipments.",
+        "bullets": [
+          "14 ports now share unified ETA and customs pre-clearance feeds.",
+          "Average vessel waiting times could shrink by up to 14 hours per call.",
+          "Small and mid-sized exporters gain free tracking access through partners."
+        ],
+        "audioUrl": "/audio/story-04-en.mp3"
+      },
+      "hi": {
+        "headline": "समुद्री व्यापार गठबंधन ने शुरू किया तेज़ एशिया-यूरोप ट्रैकिंग हब",
+        "summary": "14 प्रमुख बंदरगाहों ने सर्दी के व्यस्त सीजन में देरी घटाने के लिए लाइव शिपिंग शेड्यूल जोड़े हैं।",
+        "script": "एशिया और यूरोप के 14 बड़े बंदरगाहों ने मिलकर एक साझा डिजिटल ट्रैकिंग हब शुरू किया है। रियल-टाइम शेड्यूल साझा होने से सर्दी के व्यस्त मालवाहक सीजन में कंटेनर की देरी कम होगी। इससे इलेक्ट्रॉनिक्स और कपड़ा निर्यातकों को समय पर डिलीवरी मिलने की उम्मीद है।",
+        "bullets": [
+          "14 बंदरगाह अब कस्टम क्लियरेंस और आगमन समय का साझा डेटा देंगे।",
+          "जहाज़ों का औसत इंतज़ार समय 14 घंटे तक घट सकता है।",
+          "छोटे और मध्यम निर्यातकों को पार्टनर पोर्टल से मुफ्त ट्रैकिंग मिलेगी।"
+        ],
+        "audioUrl": "/audio/story-04-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Container_terminal.JPG?width=1600",
+      "fallbackImage": "/images/story-18.jpg"
+    },
+    {
+      "id": 5,
+      "categoryKey": "sports",
+      "category": {
+        "en": "Sports",
+        "hi": "खेल"
+      },
+      "publishedAgo": {
+        "en": "49m ago",
+        "hi": "49 मिनट पहले"
+      },
+      "durationSec": 31,
+      "source": {
+        "name": "ESPNCricinfo",
+        "url": "https://www.espncricinfo.com/"
+      },
+      "visual": {
+        "motif": "stadium-rings",
+        "palette": [
+          "#14281D",
+          "#0A1610",
+          "#4ADE80"
+        ]
+      },
+      "en": {
+        "headline": "India Announces Balanced Squad for New Year White-Ball Home Series",
+        "summary": "Selectors rewarded domestic List-A performers while resting two frontline pacers ahead of a packed calendar.",
+        "script": "India has named a fresh, balanced squad for the upcoming white-ball home series in January. Selectors rewarded two standout domestic batters with maiden call-ups. Two senior fast bowlers have been rested to keep their workload steady before the overseas tour.",
+        "bullets": [
+          "Two uncapped domestic performers earn spots in the 15-member squad.",
+          "Spin-bowling all-rounders form the core of the middle-order options.",
+          "Series opens under lights in Pune before moving to Ahmedabad and Bengaluru."
+        ],
+        "audioUrl": "/audio/story-05-en.mp3"
+      },
+      "hi": {
+        "headline": "नए साल की घरेलू वनडे-टी20 सीरीज़ के लिए संतुलित भारतीय टीम घोषित",
+        "summary": "चयनकर्ताओं ने घरेलू क्रिकेट के चमकते खिलाड़ियों को मौका दिया, जबकि दो तेज़ गेंदबाज़ों को आराम मिला।",
+        "script": "जनवरी में होने वाली घरेलू व्हाइट-बॉल सीरीज़ के लिए भारत की संतुलित टीम का ऐलान हो गया है। चयनकर्ताओं ने घरेलू क्रिकेट में शानदार प्रदर्शन करने वाले दो युवा बल्लेबाज़ों को पहली बार मौका दिया है। विदेशी दौरे को देखते हुए दो प्रमुख तेज़ गेंदबाज़ों को आराम दिया गया है।",
+        "bullets": [
+          "15 सदस्यीय टीम में दो नए घरेलू खिलाड़ियों को जगह मिली है।",
+          "स्पिन ऑलराउंडर मध्यक्रम को अतिरिक्त मजबूती और विकल्प देंगे।",
+          "सीरीज़ का पहला मैच पुणे में, फिर अहमदाबाद और बेंगलुरु में खेला जाएगा।"
+        ],
+        "audioUrl": "/audio/story-05-hi.mp3"
+      },
+      "image": "/images/story-05.jpg"
+    },
+    {
+      "id": 6,
+      "categoryKey": "science",
+      "category": {
+        "en": "Science",
+        "hi": "विज्ञान"
+      },
+      "publishedAgo": {
+        "en": "55m ago",
+        "hi": "55 मिनट पहले"
+      },
+      "durationSec": 36,
+      "source": {
+        "name": "ISRO Updates",
+        "url": "https://www.isro.gov.in/"
+      },
+      "visual": {
+        "motif": "orbital-stars",
+        "palette": [
+          "#1E1B4B",
+          "#0B1026",
+          "#818CF8"
+        ]
+      },
+      "en": {
+        "headline": "ISRO Clears Integrated Thermal Test for Next-Gen Ocean Weather Satellite",
+        "summary": "The spacecraft will sharpen monsoon onset alerts and cyclone track forecasts for coastal districts.",
+        "script": "ISRO has successfully wrapped up integrated thermal vacuum testing for its next-generation ocean weather satellite. Built to track sea-surface temperatures with finer precision, it will sharpen monsoon and cyclone forecasts. Launch preparations at Sriharikota are scheduled to begin next month.",
+        "bullets": [
+          "Payload monitors coastal wave heights and wind vectors twice daily.",
+          "Data feeds directly into district-level cyclone warning bulletins.",
+          "Higher resolution sensors help fishermen plan safer sea departures."
+        ],
+        "audioUrl": "/audio/story-06-en.mp3"
+      },
+      "hi": {
+        "headline": "इसरो ने नए महासागरीय मौसम उपग्रह का अहम थर्मल परीक्षण पूरा किया",
+        "summary": "यह उपग्रह मानसून के आगमन और तटीय चक्रवात पूर्वानुमान को पहले से कहीं अधिक सटीक बनाएगा।",
+        "script": "इसरो ने अपने अगली पीढ़ी के महासागरीय मौसम उपग्रह का थर्मल वैक्यूम परीक्षण सफलतापूर्वक पूरा कर लिया है। यह उपग्रह समुद्र की सतह के तापमान पर बारीक नज़र रखकर मानसून और चक्रवात के अनुमान को बेहतर बनाएगा। अगले महीने से श्रीहरिकोटा में इसके प्रक्षेपण की तैयारी शुरू होगी।",
+        "bullets": [
+          "यह दिन में दो बार तटीय लहरों और हवाओं का सटीक डेटा जुटाएगा।",
+          "प्राप्त जानकारी सीधे ज़िला स्तरीय चक्रवात चेतावनियों में जुड़ेगी।",
+          "सटीक अलर्ट से तटीय मछुआरों को सुरक्षित निर्णय लेने में मदद मिलेगी।"
+        ],
+        "audioUrl": "/audio/story-06-hi.mp3"
+      },
+      "image": "/images/story-06.jpg"
+    },
+    {
+      "id": 7,
+      "categoryKey": "culture",
+      "category": {
+        "en": "Culture",
+        "hi": "संस्कृति"
+      },
+      "publishedAgo": {
+        "en": "1h ago",
+        "hi": "1 घंटे पहले"
+      },
+      "durationSec": 30,
+      "source": {
+        "name": "The Hindu Culture",
+        "url": "https://www.thehindu.com/"
+      },
+      "visual": {
+        "motif": "editorial-stripes",
+        "palette": [
+          "#3B1D2E",
+          "#140C17",
+          "#FB7185"
+        ]
+      },
+      "en": {
+        "headline": "Chennai December Music Season Sees Record Attendance Among Young Listeners",
+        "summary": "Morning lecture-demonstrations and bilingual program notes drew university students in large numbers.",
+        "script": "Chennai's iconic December music season is drawing a noticeably younger crowd this year. Organizers report packed morning concerts and brisk attendance at interactive lecture-demonstrations. Short bilingual program guides are helping first-time listeners follow ragas and compositions with ease.",
+        "bullets": [
+          "Student passes rose sharply across five major sabha venues.",
+          "Livestream archives allow diaspora audiences to tune in on demand.",
+          "Evening concerts blend classic repertoire with rarely heard compositions."
+        ],
+        "audioUrl": "/audio/story-07-en.mp3"
+      },
+      "hi": {
+        "headline": "चेन्नई दिसंबर संगीत महोत्सव में युवा श्रोताओं की रिकॉर्ड भागीदारी",
+        "summary": "सुबह के व्याख्यान-प्रदर्शन और द्विभाषी कार्यक्रम गाइड्स ने बड़ी संख्या में छात्रों को आकर्षित किया।",
+        "script": "चेन्नई के प्रसिद्ध दिसंबर संगीत महोत्सव में इस साल युवाओं की खासी भीड़ उमड़ रही है। आयोजकों के मुताबिक सुबह की सभाओं और इंटरैक्टिव सत्रों में लगभग सभी सीटें भरी रह रही हैं। सरल द्विभाषी कार्यक्रम गाइड्स की वजह से नए श्रोताओं को राग और रचनाएं समझने में आसानी हो रही है।",
+        "bullets": [
+          "पांच प्रमुख सभाओं में छात्र पास की मांग तेजी से बढ़ी है।",
+          "लाइवस्ट्रीम आर्काइव से विदेशों में बसे संगीत प्रेमी भी जुड़ रहे हैं।",
+          "शाम की सभाओं में शास्त्रीय धरोहर के साथ दुर्लभ रचनाएं प्रस्तुत हो रही हैं।"
+        ],
+        "audioUrl": "/audio/story-07-hi.mp3"
+      },
+      "image": "/images/story-07.jpg"
+    },
+    {
+      "id": 8,
+      "categoryKey": "economy",
+      "category": {
+        "en": "Economy",
+        "hi": "अर्थव्यवस्था"
+      },
+      "publishedAgo": {
+        "en": "1h ago",
+        "hi": "1 घंटे पहले"
+      },
+      "durationSec": 33,
+      "source": {
+        "name": "NPCI",
+        "url": "https://www.npci.org.in/"
+      },
+      "visual": {
+        "motif": "market-bars",
+        "palette": [
+          "#112A32",
+          "#09151C",
+          "#2DD4BF"
+        ]
+      },
+      "en": {
+        "headline": "UPI Cross-Border Merchant Payments Expand to Two New Travel Corridors",
+        "summary": "Indian travellers can now scan local QR codes directly in partner retail and transit networks.",
+        "script": "Digital payments network UPI has added two more international travel corridors just before the holiday rush. Indian visitors can now pay directly by scanning local QR codes with upfront exchange-rate previews. Banking partners expect smoother small-ticket spending for families and business travellers.",
+        "bullets": [
+          "Live INR conversion appears before users enter their UPI PIN.",
+          "Zero physical forex card top-up needed for supported merchant QRs.",
+          "Over 1.2 million retail and airport outlets are included in phase one."
+        ],
+        "audioUrl": "/audio/story-08-en.mp3"
+      },
+      "hi": {
+        "headline": "यूपीआई अंतरराष्ट्रीय मर्चेंट भुगतान दो और यात्रा देशों में शुरू",
+        "summary": "अब भारतीय यात्री साझेदार दुकानों और ट्रांजिट नेटवर्क पर सीधे स्थानीय क्यूआर कोड स्कैन कर सकेंगे।",
+        "script": "छुट्टियों के सीजन से ठीक पहले यूपीआई नेटवर्क ने दो नए अंतरराष्ट्रीय यात्रा कॉरिडोर जोड़ लिए हैं। अब भारतीय यात्री विदेश में स्थानीय क्यूआर कोड स्कैन कर सीधे रुपये के भाव देखकर भुगतान कर सकेंगे। बैंकों का कहना है कि इससे छोटे खर्च और यात्रा भुगतान बेहद आसान हो जाएंगे।",
+        "bullets": [
+          "पिन डालने से पहले स्क्रीन पर लाइव रुपये की दर साफ दिखाई देगी।",
+          "सपोर्टेड क्यूआर पर फॉरेक्स कार्ड रीलोड करने की झंझट नहीं रहेगी।",
+          "पहले चरण में 12 लाख से अधिक रिटेल और एयरपोर्ट आउटलेट जुड़े हैं।"
+        ],
+        "audioUrl": "/audio/story-08-hi.mp3"
+      },
+      "image": "/images/story-08.jpg"
+    },
+    {
+      "id": 9,
+      "categoryKey": "india",
+      "category": {
+        "en": "India",
+        "hi": "भारत"
+      },
+      "publishedAgo": {
+        "en": "1h ago",
+        "hi": "1 घंटे पहले"
+      },
+      "durationSec": 32,
+      "source": {
+        "name": "Indian Railways",
+        "url": "https://indianrailways.gov.in/"
+      },
+      "visual": {
+        "motif": "tricolor-wave",
+        "palette": [
+          "#24231F",
+          "#0E1118",
+          "#FBBF24"
+        ]
+      },
+      "en": {
+        "headline": "Northern Railways Deploys Fog-Safety Devices Across 1,400 Winter Trains",
+        "summary": "GPS-enabled cockpit alerts are helping locomotive pilots maintain safer braking distances in low visibility.",
+        "script": "With dense morning fog rolling across northern plains, Railways has equipped over 1,400 trains with upgraded fog-safety devices. The compact GPS units alert pilots to approaching signals, level crossings, and speed zones even in zero visibility. Stations have also added automated SMS delay updates.",
+        "bullets": [
+          "Cab alerts warn drivers up to 500 metres ahead of upcoming signals.",
+          "Real-time platform displays sync directly with train GPS trackers.",
+          "Special standby rakes are positioned at Delhi, Kanpur, and Lucknow hubs."
+        ],
+        "audioUrl": "/audio/story-09-en.mp3"
+      },
+      "hi": {
+        "headline": "उत्तर रेलवे ने 1,400 शीतकालीन ट्रेनों में लगाए फॉग-सेफ्टी डिवाइस",
+        "summary": "जीपीएस आधारित कॉकपिट अलर्ट से लोको पायलट को कम दृश्यता में भी सुरक्षित दूरी बनाए रखने में मदद।",
+        "script": "उत्तर भारत में सुबह के घने कोहरे को देखते हुए रेलवे ने 1,400 से अधिक ट्रेनों में उन्नत फॉग-सेफ्टी डिवाइस लगा दिए हैं। ये जीपीएस उपकरण शून्य दृश्यता में भी सिग्नल, क्रॉसिंग और गति सीमा की अग्रिम चेतावनी देते हैं। यात्रियों के लिए स्टेशनों पर ऑटोमेटेड एसएमएस अपडेट भी बढ़ाए गए हैं।",
+        "bullets": [
+          "डिवाइस सिग्नल आने से 500 मीटर पहले ही ड्राइवर को सचेत करते हैं।",
+          "प्लेटफॉर्म डिस्प्ले बोर्ड अब सीधे ट्रेन के लाइव जीपीएस से जुड़े हैं।",
+          "दिल्ली, कानपुर और लखनऊ में अतिरिक्त रिज़र्व रैक तैयार रखे गए हैं।"
+        ],
+        "audioUrl": "/audio/story-09-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/WAP-7_class_electric_locomotive_of_Indian_Railways.jpg?width=1600",
+      "fallbackImage": "/images/story-21.jpg"
+    },
+    {
+      "id": 10,
+      "categoryKey": "tech",
+      "category": {
+        "en": "Tech",
+        "hi": "टेक"
+      },
+      "publishedAgo": {
+        "en": "2h ago",
+        "hi": "2 घंटे पहले"
+      },
+      "durationSec": 34,
+      "source": {
+        "name": "TechCrunch",
+        "url": "https://techcrunch.com/"
+      },
+      "visual": {
+        "motif": "neural-grid",
+        "palette": [
+          "#0F243E",
+          "#091020",
+          "#60A5FA"
+        ]
+      },
+      "en": {
+        "headline": "Battery-Swapping Network Unveils 90-Second Pack Upgrade for Delivery Fleets",
+        "summary": "New thermally cooled stations promise faster winter charging and longer cycle life for electric scooters.",
+        "script": "An Indian electric-mobility startup has launched a second-generation battery swapping network aimed at gig delivery fleets. Riders can trade a depleted pack for a fresh one in under 90 seconds. Built-in smart cooling is engineered to stretch battery life during peak summer heat as well.",
+        "bullets": [
+          "250 new automated stations will roll out across six metro cities.",
+          "Subscription plans include roadside exchange support and theft alerts.",
+          "Fleet operators report up to 18% lower daily downtime versus plug-in charging."
+        ],
+        "audioUrl": "/audio/story-10-en.mp3"
+      },
+      "hi": {
+        "headline": "डिलीवरी फ्लीट के लिए 90 सेकंड में बैटरी स्वैपिंग नेटवर्क लॉन्च",
+        "summary": "थर्मल कूलिंग वाले नए स्टेशन इलेक्ट्रिक स्कूटरों को तेज़ चार्जिंग और लंबी बैटरी लाइफ देंगे।",
+        "script": "एक भारतीय ईवी स्टार्टअप ने डिलीवरी राइडर्स के लिए दूसरी पीढ़ी का बैटरी स्वैपिंग नेटवर्क पेश किया है। राइडर अब 90 सेकंड से भी कम समय में पुरानी बैटरी बदलकर फुल चार्ज बैटरी ले सकते हैं। स्मार्ट कूलिंग सिस्टम गर्मियों में भी बैटरी की उम्र बढ़ाने में मदद करेगा।",
+        "bullets": [
+          "छह महानगरों में 250 नए ऑटोमेटेड स्वैपिंग स्टेशन लगाए जाएंगे।",
+          "सब्सक्रिप्शन में रोडसाइड मदद और थेफ्ट अलर्ट शामिल हैं।",
+          "प्लग-इन चार्जिंग के मुकाबले राइडर्स का रोज़ाना इंतज़ार 18% तक घटा।"
+        ],
+        "audioUrl": "/audio/story-10-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/OLA_Electric_scooter.jpg?width=1600",
+      "fallbackImage": "/images/story-14.jpg"
+    },
+    {
+      "id": 11,
+      "categoryKey": "world",
+      "category": {
+        "en": "World",
+        "hi": "विश्व"
+      },
+      "publishedAgo": {
+        "en": "2h ago",
+        "hi": "2 घंटे पहले"
+      },
+      "durationSec": 33,
+      "source": {
+        "name": "AP News",
+        "url": "https://apnews.com/"
+      },
+      "visual": {
+        "motif": "globe-arcs",
+        "palette": [
+          "#231F36",
+          "#0D1020",
+          "#C084FC"
+        ]
+      },
+      "en": {
+        "headline": "European Cities Expand Night-Train Links to Cut Short-Haul Flight Emissions",
+        "summary": "Six cross-border sleeper routes added quiet family cabins and bike racks for the 2027 timetable.",
+        "script": "Rail operators across Europe are betting big on overnight travel for the new timetable. Six cross-border sleeper routes are adding extra departures with quieter family compartments and work-friendly tables. Officials say shifting short-haul trips to electric rail meaningfully trims urban aviation emissions.",
+        "bullets": [
+          "Overnight links connect major capitals within 10 to 13 hours.",
+          "Dynamic saver fares compete directly with budget airline tickets.",
+          "Dedicated luggage and bicycle storage cars ship on weekend runs."
+        ],
+        "audioUrl": "/audio/story-11-en.mp3"
+      },
+      "hi": {
+        "headline": "छोटी उड़ानों का प्रदूषण घटाने यूरोप में नाइट-ट्रेन नेटवर्क का विस्तार",
+        "summary": "2027 की समय-सारणी में छह नए सीमा-पार स्लीपर रूट और शांत फैमिली केबिन जोड़े गए हैं।",
+        "script": "यूरोप के रेल ऑपरेटर नई समय-सारणी में रात भर की आरामदायक ट्रेन यात्रा पर बड़ा दांव लगा रहे हैं। छह अंतरराष्ट्रीय स्लीपर रूटों पर अतिरिक्त ट्रेनें, शांत फैमिली केबिन और काम करने की मेजें जोड़ी गई हैं। इससे छोटी दूरी की हवाई यात्रा का कार्बन उत्सर्जन कम करने में मदद मिलेगी।",
+        "bullets": [
+          "रात भर में प्रमुख राजधानियों के बीच 10 से 13 घंटे में सीधा सफर।",
+          "किफायती सेवर टिकट बजट एयरलाइनों को सीधी टक्कर दे रहे हैं।",
+          "वीकेंड ट्रेनों में साइकिल और बड़े सामान के लिए अलग कोच होंगे।"
+        ],
+        "audioUrl": "/audio/story-11-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Nightjet_deluxe_compartment.jpg?width=1600",
+      "fallbackImage": "/images/story-18.jpg"
+    },
+    {
+      "id": 12,
+      "categoryKey": "science",
+      "category": {
+        "en": "Science",
+        "hi": "विज्ञान"
+      },
+      "publishedAgo": {
+        "en": "2h ago",
+        "hi": "2 घंटे पहले"
+      },
+      "durationSec": 34,
+      "source": {
+        "name": "Nature Briefing",
+        "url": "https://www.nature.com/"
+      },
+      "visual": {
+        "motif": "orbital-stars",
+        "palette": [
+          "#19223B",
+          "#0A0F1D",
+          "#6366F1"
+        ]
+      },
+      "en": {
+        "headline": "Drought-Tolerant Pearl Millet Variety Clears Multi-State Field Trials",
+        "summary": "Agronomists recorded 19% higher grain yield with lower irrigation across arid western test plots.",
+        "script": "Agricultural scientists have cleared a promising drought-tolerant pearl millet variety after three years of field trials. Grown across semi-arid plots in Rajasthan and Gujarat, the crop delivered 19 percent higher yield with noticeably less water. Seed distribution cooperatives plan wider outreach before the next kharif season.",
+        "bullets": [
+          "Naturally fortified with higher iron and zinc nutritional content.",
+          "Matures eight days earlier than traditional baseline varieties.",
+          "Stronger stalk structure reduces crop lodging during monsoon gusts."
+        ],
+        "audioUrl": "/audio/story-12-en.mp3"
+      },
+      "hi": {
+        "headline": "सूखा-रोधी बाजरे की नई किस्म ने कई राज्यों के फील्ड ट्रायल पास किए",
+        "summary": "कम सिंचाई वाले शुष्क खेतों में वैज्ञानिकों ने 19% अधिक पैदावार दर्ज की है।",
+        "script": "कृषि वैज्ञानिकों ने तीन साल के सफल परीक्षण के बाद सूखा-रोधी बाजरे की एक नई किस्म को मंजूरी दे दी है। राजस्थान और गुजरात के कम वर्षा वाले क्षेत्रों में इस किस्म ने काफी कम पानी में 19 प्रतिशत अधिक उपज दी। अगले खरीफ सीजन से पहले किसानों तक इसके बीज पहुंचाए जाएंगे।",
+        "bullets": [
+          "इस अनाज में प्राकृतिक रूप से आयरन और ज़िंक की मात्रा अधिक है।",
+          "पारंपरिक किस्मों के मुकाबले यह फसल आठ दिन पहले पकती है।",
+          "मज़बूत तना तेज़ मानसूनी हवाओं में फसल गिरने से बचाता है।"
+        ],
+        "audioUrl": "/audio/story-12-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Baajare_ke_Khet_-_panoramio.jpg?width=1600",
+      "fallbackImage": "/images/story-22.jpg"
+    },
+    {
+      "id": 13,
+      "categoryKey": "sports",
+      "category": {
+        "en": "Sports",
+        "hi": "खेल"
+      },
+      "publishedAgo": {
+        "en": "2h ago",
+        "hi": "2 घंटे पहले"
+      },
+      "durationSec": 30,
+      "source": {
+        "name": "Olympics.com",
+        "url": "https://olympics.com/"
+      },
+      "visual": {
+        "motif": "stadium-rings",
+        "palette": [
+          "#162B23",
+          "#091512",
+          "#34D399"
+        ]
+      },
+      "en": {
+        "headline": "Indian Badminton Duo Climbs Into Year-End World Top Four Rankings",
+        "summary": "Consistent semifinal runs through the autumn swing capped a strong comeback season.",
+        "script": "India's premier badminton doubles pair has officially climbed back into the year-end world top four. A string of composed semifinal finishes across Asia and Europe powered the surge. Coaches say sharpening their mid-court defence remains the top priority heading into the January open.",
+        "bullets": [
+          "Pair won 72% of three-game deciders during the autumn calendar.",
+          "Top-four seeding guarantees smoother opening draws next season.",
+          "National camp resumes in Hyderabad immediately after New Year's Day."
+        ],
+        "audioUrl": "/audio/story-13-en.mp3"
+      },
+      "hi": {
+        "headline": "भारतीय बैडमिंटन जोड़ी साल के अंत की विश्व रैंकिंग में टॉप-4 में पहुंची",
+        "summary": "लगातार सेमीफाइनल प्रदर्शन के दम पर जोड़ी ने शानदार वापसी वाला सीजन पूरा किया।",
+        "script": "भारत की शीर्ष बैडमिंटन डबल्स जोड़ी ने साल के अंत की विश्व रैंकिंग में टॉप-4 में जगह पक्की कर ली है। एशिया और यूरोप के टूर्नामेंटों में लगातार सेमीफाइनल तक पहुंचने से उन्हें यह बड़ी छलांग मिली। कोचिंग टीम अब जनवरी ओपन के लिए मिड-कोर्ट डिफेंस को और पैना बना रही है।",
+        "bullets": [
+          "इस सीजन में तीन गेम तक खिंचे 72% मुकाबलों में जोड़ी ने जीत दर्ज की।",
+          "टॉप-4 सीडिंग से अगले साल शुरुआती दौर में बेहतर ड्रॉ मिलेगा।",
+          "नए साल के तुरंत बाद हैदराबाद में राष्ट्रीय अभ्यास शिविर शुरू होगा।"
+        ],
+        "audioUrl": "/audio/story-13-hi.mp3"
+      },
+      "image": "/images/story-13.jpg"
+    },
+    {
+      "id": 14,
+      "categoryKey": "india",
+      "category": {
+        "en": "India",
+        "hi": "भारत"
+      },
+      "publishedAgo": {
+        "en": "3h ago",
+        "hi": "3 घंटे पहले"
+      },
+      "durationSec": 33,
+      "source": {
+        "name": "MNRE India",
+        "url": "https://mnre.gov.in/"
+      },
+      "visual": {
+        "motif": "tricolor-wave",
+        "palette": [
+          "#2B2118",
+          "#10131C",
+          "#FB923C"
+        ]
+      },
+      "en": {
+        "headline": "Rooftop Solar Installations Double in Tier-2 Cities Over Past Six Months",
+        "summary": "Faster net-metering approvals and digital subsidy tracking drove brisk household adoption.",
+        "script": "Household rooftop solar installations have doubled across major Tier-2 cities since mid-year. Simplified online net-metering approvals cut waiting times from months down to weeks. Homeowners say predictable electricity savings are making small three-kilowatt systems a quick payback investment.",
+        "bullets": [
+          "Indore, Surat, Jaipur, and Kochi led the latest installation surge.",
+          "Direct subsidy transfers now clear within 30 days of commissioning.",
+          "Local technicians completed over 22,000 certified training hours."
+        ],
+        "audioUrl": "/audio/story-14-en.mp3"
+      },
+      "hi": {
+        "headline": "टियर-2 शहरों में छह महीने में दोगुने हुए रूफटॉप सोलर कनेक्शन",
+        "summary": "तेज़ नेट-मीटरिंग मंजूरी और डिजिटल सब्सिडी ट्रैकिंग से घरेलू उपभोक्ताओं का भरोसा बढ़ा।",
+        "script": "पिछले छह महीनों में देश के प्रमुख टियर-2 शहरों में घरों की छतों पर सोलर पैनल लगाने की रफ्तार दोगुनी हो गई है। ऑनलाइन नेट-मीटरिंग मंजूरी से इंतज़ार का समय महीनों से घटकर हफ्तों में आ गया है। बिजली बिल में सीधी बचत के कारण छोटे तीन किलोवाट सिस्टम तेज़ी से लोकप्रिय हो रहे हैं।",
+        "bullets": [
+          "इंदौर, सूरत, जयपुर और कोच्चि इस बढ़ोतरी में सबसे आगे रहे।",
+          "सिस्टम चालू होने के 30 दिन के भीतर सीधी सब्सिडी मिल रही है।",
+          "स्थानीय तकनीशियनों को 22,000 घंटे से ज़्यादा प्रमाणित प्रशिक्षण मिला।"
+        ],
+        "audioUrl": "/audio/story-14-hi.mp3"
+      },
+      "image": "/images/story-14.jpg"
+    },
+    {
+      "id": 15,
+      "categoryKey": "economy",
+      "category": {
+        "en": "Economy",
+        "hi": "अर्थव्यवस्था"
+      },
+      "publishedAgo": {
+        "en": "3h ago",
+        "hi": "3 घंटे पहले"
+      },
+      "durationSec": 32,
+      "source": {
+        "name": "Mint Markets",
+        "url": "https://www.livemint.com/"
+      },
+      "visual": {
+        "motif": "market-bars",
+        "palette": [
+          "#0C232B",
+          "#081218",
+          "#06B6D4"
+        ]
+      },
+      "en": {
+        "headline": "Monthly SIP Inflows Stay Resilient as Retail Investors Favor Diversified Funds",
+        "summary": "First-time savers from smaller towns kept steady allocations despite short-term equity swings.",
+        "script": "Systematic investment plan contributions held remarkably steady again this month. Asset managers report growing participation from first-time investors across semi-urban postcodes. Financial planners note a welcome shift toward diversified multi-cap funds rather than chasing short-term rallies.",
+        "bullets": [
+          "New investor accounts showed healthy retention past the 12-month mark.",
+          "Flexi-cap and index funds captured the largest share of fresh flows.",
+          "UPI autopay reduced missed monthly SIP debit failures."
+        ],
+        "audioUrl": "/audio/story-15-en.mp3"
+      },
+      "hi": {
+        "headline": "बाज़ार में उतार-चढ़ाव के बीच खुदरा निवेशकों का एसआईपी भरोसा कायम",
+        "summary": "छोटे शहरों के नए निवेशकों ने विविध मल्टी-कैप फंडों में लगातार निवेश जारी रखा है।",
+        "script": "शेयर बाज़ार के उतार-चढ़ाव के बावजूद मासिक एसआईपी निवेश का प्रवाह इस महीने भी मज़बूत बना रहा। फंड हाउसों के अनुसार छोटे शहरों और कस्बों से नए निवेशकों की हिस्सेदारी बढ़ रही है। विशेषज्ञ इस बात को सकारात्मक मान रहे हैं कि लोग अब तेज़ मुनाफे के बजाय संतुलित फंड चुन रहे हैं।",
+        "bullets": [
+          "नए निवेशकों ने 12 महीने बाद भी नियमित किस्तें जारी रखी हैं।",
+          "फ्लेक्सी-कैप और इंडेक्स फंडों में सबसे ज़्यादा नया निवेश आया।",
+          "यूपीआई ऑटो-पे से मासिक किस्त चूकने के मामले घटे हैं।"
+        ],
+        "audioUrl": "/audio/story-15-hi.mp3"
+      },
+      "image": "/images/story-15.jpg"
+    },
+    {
+      "id": 16,
+      "categoryKey": "culture",
+      "category": {
+        "en": "Culture",
+        "hi": "संस्कृति"
+      },
+      "publishedAgo": {
+        "en": "3h ago",
+        "hi": "3 घंटे पहले"
+      },
+      "durationSec": 31,
+      "source": {
+        "name": "ASI Heritage",
+        "url": "https://asi.nic.in/"
+      },
+      "visual": {
+        "motif": "editorial-stripes",
+        "palette": [
+          "#33202D",
+          "#120D18",
+          "#F472B6"
+        ]
+      },
+      "en": {
+        "headline": "12 Historic Stepwells Reopen With Audio Walks in Hindi and English",
+        "summary": "Conservation teams restored rainwater channels while adding QR-linked architectural stories.",
+        "script": "Twelve historic stepwells across western and central India have reopened after careful conservation. Beyond stabilizing intricate sandstone steps, teams revived their original rainwater catchment channels. Visitors can now scan discreet plaques for self-guided audio walks in Hindi, English, and local languages.",
+        "bullets": [
+          "No heavy concrete was used; lime mortar matched traditional craft.",
+          "Free QR audio guides work offline once loaded at the entrance.",
+          "Local school groups will get curated weekend heritage walks."
+        ],
+        "audioUrl": "/audio/story-16-en.mp3"
+      },
+      "hi": {
+        "headline": "12 ऐतिहासिक बावड़ियां हिंदी-अंग्रेज़ी ऑडियो गाइड के साथ फिर खुलीं",
+        "summary": "संरक्षण टीमों ने जल-संचयन नालियों को संवारा और क्यूआर आधारित वास्तुकला कहानियां जोड़ीं।",
+        "script": "पश्चिम और मध्य भारत की 12 ऐतिहासिक बावड़ियों को संरक्षण कार्य के बाद फिर से आम लोगों के लिए खोल दिया गया है। बलुआ पत्थर की सीढ़ियों को सुरक्षित करने के साथ पुरानी वर्षा जल संचयन नालियों को भी जीवित किया गया है। पर्यटक अब क्यूआर कोड स्कैन कर हिंदी और अंग्रेज़ी में ऑडियो वॉक सुन सकते हैं।",
+        "bullets": [
+          "मरम्मत में सीमेंट के बजाय पारंपरिक चूना-सुरखी का उपयोग किया गया।",
+          "प्रवेश द्वार पर लोड होने के बाद ऑडियो गाइड ऑफलाइन भी चलते हैं।",
+          "स्थानीय स्कूलों के लिए वीकेंड हेरिटेज वॉक आयोजित की जाएंगी।"
+        ],
+        "audioUrl": "/audio/story-16-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/ChandBaori.jpg?width=1600",
+      "fallbackImage": "/images/story-07.jpg"
+    },
+    {
+      "id": 17,
+      "categoryKey": "tech",
+      "category": {
+        "en": "Tech",
+        "hi": "टेक"
+      },
+      "publishedAgo": {
+        "en": "4h ago",
+        "hi": "4 घंटे पहले"
+      },
+      "durationSec": 33,
+      "source": {
+        "name": "CERT-In Advisory",
+        "url": "https://www.cert-in.org.in/"
+      },
+      "visual": {
+        "motif": "neural-grid",
+        "palette": [
+          "#162447",
+          "#0A0F1F",
+          "#22D3EE"
+        ]
+      },
+      "en": {
+        "headline": "Passkey Adoption Crosses Major Milestone Across Indian Consumer Banking Apps",
+        "summary": "Device-bound biometrics aim to curb phishing links and SIM-swap OTP fraud.",
+        "script": "Cybersecurity teams are cheering a sharp jump in passkey adoption across consumer banking and payment apps. Replacing SMS OTPs with device-bound biometric keys makes phishing sites far harder to exploit. Experts still urge users to turn on automatic app updates before year-end.",
+        "bullets": [
+          "Passkeys bind login credentials directly to your phone's secure chip.",
+          "Fake clone websites cannot capture a valid passkey signature.",
+          "Users can register a backup recovery device in under a minute."
+        ],
+        "audioUrl": "/audio/story-17-en.mp3"
+      },
+      "hi": {
+        "headline": "भारतीय बैंकिंग ऐप्स में पासकी सुरक्षा का इस्तेमाल नई ऊंचाई पर",
+        "summary": "डिवाइस-आधारित बायोमेट्रिक सुरक्षा से फ़िशिंग लिंक और सिम-स्वैप ओटीपी धोखाधड़ी पर रोक लगेगी।",
+        "script": "बैंकिंग और पेमेंट ऐप्स में पासकी तकनीक के तेज़ विस्तार का साइबर सुरक्षा विशेषज्ञों ने स्वागत किया है। एसएमएस ओटीपी की जगह फोन के बायोमेट्रिक पासकी के इस्तेमाल से नकली वेबसाइटों के ज़रिए ठगी बेहद मुश्किल हो जाती है। विशेषज्ञों ने सभी उपभोक्ताओं को अपने ऐप्स तुरंत अपडेट रखने की सलाह दी है।",
+        "bullets": [
+          "पासकी लॉगिन को सीधे आपके फोन की सुरक्षित चिप से जोड़ता है।",
+          "नकली क्लोन वेबसाइटें पासकी सिग्नेचर की नकल नहीं कर सकतीं।",
+          "एक मिनट से भी कम समय में बैकअप डिवाइस जोड़ा जा सकता है।"
+        ],
+        "audioUrl": "/audio/story-17-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Smartphone-mobile-hand-technology-internet-finger.jpg?width=1600",
+      "fallbackImage": "/images/story-08.jpg"
+    },
+    {
+      "id": 18,
+      "categoryKey": "world",
+      "category": {
+        "en": "World",
+        "hi": "विश्व"
+      },
+      "publishedAgo": {
+        "en": "4h ago",
+        "hi": "4 घंटे पहले"
+      },
+      "durationSec": 32,
+      "source": {
+        "name": "UN News",
+        "url": "https://news.un.org/"
+      },
+      "visual": {
+        "motif": "globe-arcs",
+        "palette": [
+          "#1E2338",
+          "#0A0E1B",
+          "#93C5FD"
+        ]
+      },
+      "en": {
+        "headline": "Global Clean Grid Pact Sets Shared Target for Interconnected Storage",
+        "summary": "Twenty-eight nations agreed to publish common safety codes for utility-scale battery parks.",
+        "script": "Energy ministers from 28 countries have signed onto a shared grid-storage framework. By harmonizing safety and recycling standards for massive battery parks, governments hope to lower equipment costs faster. The pact prioritizes reliable evening power supply for solar-heavy grids.",
+        "bullets": [
+          "Unified testing standards reduce import delays for storage projects.",
+          "Framework includes mandatory mineral recycling guidelines.",
+          "Joint technical group will track peak-hour outage reductions."
+        ],
+        "audioUrl": "/audio/story-18-en.mp3"
+      },
+      "hi": {
+        "headline": "साझा क्लीन ग्रिड समझौते में बैटरी स्टोरेज के लिए एकसमान वैश्विक लक्ष्य",
+        "summary": "28 देशों ने बड़े बैटरी पार्कों के लिए साझा सुरक्षा और रीसाइक्लिंग नियम तय किए हैं।",
+        "script": "28 देशों के ऊर्जा मंत्रियों ने एक साझा ग्रिड-स्टोरेज समझौते पर सहमति जताई है। बड़े बैटरी पार्कों के लिए सुरक्षा और रीसाइक्लिंग मानक एक जैसे होने से उपकरणों की लागत तेज़ी से घटने की उम्मीद है। इसका मुख्य लक्ष्य सौर ऊर्जा वाले ग्रिड में शाम के समय भी भरोसेमंद बिजली देना है।",
+        "bullets": [
+          "साझा जांच नियमों से परियोजनाओं के आयात में लगने वाली देरी घटेगी।",
+          "समझौते में खनिजों की अनिवार्य रीसाइक्लिंग के दिशा-निर्देश शामिल हैं।",
+          "एक तकनीकी समूह पीक आवर्स में बिजली कटौती में कमी पर नज़र रखेगा।"
+        ],
+        "audioUrl": "/audio/story-18-hi.mp3"
+      },
+      "image": "/images/story-18.jpg"
+    },
+    {
+      "id": 19,
+      "categoryKey": "science",
+      "category": {
+        "en": "Science",
+        "hi": "विज्ञान"
+      },
+      "publishedAgo": {
+        "en": "4h ago",
+        "hi": "4 घंटे पहले"
+      },
+      "durationSec": 34,
+      "source": {
+        "name": "NASA Science",
+        "url": "https://science.nasa.gov/"
+      },
+      "visual": {
+        "motif": "orbital-stars",
+        "palette": [
+          "#1A1D3D",
+          "#080B1C",
+          "#A5B4FC"
+        ]
+      },
+      "en": {
+        "headline": "Space Telescope Maps Water-Vapor Clouds Around Distant Warm Exoplanet",
+        "summary": "Infrared spectroscopy gave astronomers the clearest atmospheric profile of a Neptune-sized world yet.",
+        "script": "Astronomers using infrared space optics have captured the sharpest atmospheric map yet of a warm Neptune-sized exoplanet. Faint absorption signatures point to layered water-vapor clouds whipping across high-altitude winds. The finding helps refine models of how planetary atmospheres form and survive.",
+        "bullets": [
+          "Measurements spanned three full planetary transits for high clarity.",
+          "Data rules out earlier predictions of a completely featureless haze.",
+          "Open archive datasets are already being analyzed by university teams."
+        ],
+        "audioUrl": "/audio/story-19-en.mp3"
+      },
+      "hi": {
+        "headline": "स्पेस टेलीस्कोप ने दूरस्थ एक्सोप्लैनेट पर जलवाष्प बादलों का नक्शा बनाया",
+        "summary": "इन्फ्रारेड स्पेक्ट्रोस्कोपी से नेप्च्यून आकार के ग्रह के वायुमंडल की अब तक की सबसे साफ तस्वीर मिली।",
+        "script": "खगोलविदों ने अंतरिक्ष दूरबीन की मदद से नेप्च्यून के आकार के एक दूरस्थ ग्रह के वायुमंडल का बेहद साफ नक्शा तैयार किया है। इन्फ्रारेड संकेतों से तेज़ हवाओं के बीच तैरते जलवाष्प के बादलों की परतें सामने आई हैं। इससे वैज्ञानिकों को यह समझने में मदद मिलेगी कि ग्रहों के वायुमंडल कैसे बनते हैं।",
+        "bullets": [
+          "सटीकता के लिए ग्रह के तीन पूर्ण ट्रांजिट का अध्ययन किया गया।",
+          "नए डेटा ने पहले के धुंधले और खाली वायुमंडल के अनुमान को बदल दिया।",
+          "खुला डेटासेट दुनिया भर के विश्वविद्यालयों की टीमें जांच रही हैं।"
+        ],
+        "audioUrl": "/audio/story-19-hi.mp3"
+      },
+      "image": "/images/story-19.jpg"
+    },
+    {
+      "id": 20,
+      "categoryKey": "sports",
+      "category": {
+        "en": "Sports",
+        "hi": "खेल"
+      },
+      "publishedAgo": {
+        "en": "5h ago",
+        "hi": "5 घंटे पहले"
+      },
+      "durationSec": 30,
+      "source": {
+        "name": "FIDE News",
+        "url": "https://www.fide.com/"
+      },
+      "visual": {
+        "motif": "stadium-rings",
+        "palette": [
+          "#192A20",
+          "#09140E",
+          "#86EFAC"
+        ]
+      },
+      "en": {
+        "headline": "Teen Chess Prodigies Power India to Sweep at Asian Rapid Open",
+        "summary": "Two under-19 grandmasters finished unbeaten across nine tense rapid rounds.",
+        "script": "India's golden generation in chess delivered another standout weekend at the Asian Rapid Open. Two teenage grandmasters navigated nine high-pressure rounds without a single loss to top the standings. Federation coaches praised the players' calm endgame technique under ticking clocks.",
+        "bullets": [
+          "Both champions converted winning rook endgames in the final round.",
+          "Online grassroots leagues now feed dozens of state academies.",
+          "Next major rapid and blitz stop arrives in late January."
+        ],
+        "audioUrl": "/audio/story-20-en.mp3"
+      },
+      "hi": {
+        "headline": "युवा शतरंज सितारों के दम पर भारत ने एशियाई रैपिड ओपन में बाज़ी मारी",
+        "summary": "दो अंडर-19 ग्रैंडमास्टरों ने नौ रोमांचक राउंड में बिना कोई मैच हारे शीर्ष स्थान हासिल किया।",
+        "script": "शतरंज में भारत की युवा पीढ़ी ने एशियाई रैपिड ओपन में एक और यादगार प्रदर्शन किया है। दो किशोर ग्रैंडमास्टरों ने दबाव भरे नौ राउंड में अजेय रहते हुए शीर्ष स्थान कब्जाया। कोचों ने कम समय बचे होने पर भी उनके शांत और सटीक एंडगेम कौशल की जमकर तारीफ की।",
+        "bullets": [
+          "दोनों खिलाड़ियों ने आखिरी राउंड में शानदार रूक एंडगेम जीते।",
+          "ऑनलाइन लीग अब राज्यों की शतरंज अकादमियों को नई प्रतिभाएं दे रही हैं।",
+          "अगला बड़ा रैपिड और ब्लिट्ज़ टूर्नामेंट जनवरी के अंत में होगा।"
+        ],
+        "audioUrl": "/audio/story-20-hi.mp3"
+      },
+      "image": "/images/story-20.jpg"
+    },
+    {
+      "id": 21,
+      "categoryKey": "india",
+      "category": {
+        "en": "India",
+        "hi": "भारत"
+      },
+      "publishedAgo": {
+        "en": "5h ago",
+        "hi": "5 घंटे पहले"
+      },
+      "durationSec": 32,
+      "source": {
+        "name": "IMD Weather",
+        "url": "https://mausam.imd.gov.in/"
+      },
+      "visual": {
+        "motif": "tricolor-wave",
+        "palette": [
+          "#1C2833",
+          "#0B1118",
+          "#FCD34D"
+        ]
+      },
+      "en": {
+        "headline": "Fresh Western Disturbance to Bring Light Snowfall to Himalayan Belt",
+        "summary": "Pleasant sunny afternoons continue across central India while night temperatures dip slightly.",
+        "script": "Meteorologists say a mild western disturbance is approaching the Himalayan region over the next 48 hours. Light snowfall is likely across upper stretches of Himachal Pradesh and Uttarakhand, bringing crisp winter air down to the plains. Central and southern cities can expect clear skies and mild afternoons.",
+        "bullets": [
+          "Travellers heading to hill stations advised to check morning road advisories.",
+          "Shallow mist likely in parts of Delhi-NCR and Punjab around sunrise.",
+          "Coastal hubs remain comfortably warm with light sea breezes."
+        ],
+        "audioUrl": "/audio/story-21-en.mp3"
+      },
+      "hi": {
+        "headline": "नए पश्चिमी विक्षोभ से हिमालयी इलाकों में हल्की बर्फबारी के आसार",
+        "summary": "मध्य भारत में दिन की धूप सुहावनी रहेगी, जबकि रात के तापमान में हल्की गिरावट संभव है।",
+        "script": "मौसम विभाग के मुताबिक अगले 48 घंटों में एक हल्का पश्चिमी विक्षोभ हिमालयी क्षेत्र में सक्रिय होगा। हिमाचल प्रदेश और उत्तराखंड के ऊंचाई वाले हिस्सों में हल्की बर्फबारी हो सकती है, जिससे मैदानी इलाकों में ठंडी हवाएं चलेंगी। मध्य और दक्षिणी शहरों में आसमान साफ और दिन सुहावना रहेगा।",
+        "bullets": [
+          "पहाड़ों की यात्रा करने वालों को सुबह सड़क अपडेट जांचने की सलाह।",
+          "दिल्ली-एनसीआर और पंजाब में तड़के हल्की धुंध देखने को मिल सकती है।",
+          "तटीय शहरों में हल्की समुद्री हवाओं के साथ मौसम आरामदायक रहेगा।"
+        ],
+        "audioUrl": "/audio/story-21-hi.mp3"
+      },
+      "image": "/images/story-21.jpg"
+    },
+    {
+      "id": 22,
+      "categoryKey": "economy",
+      "category": {
+        "en": "Economy",
+        "hi": "अर्थव्यवस्था"
+      },
+      "publishedAgo": {
+        "en": "5h ago",
+        "hi": "5 घंटे पहले"
+      },
+      "durationSec": 33,
+      "source": {
+        "name": "Business Standard",
+        "url": "https://www.business-standard.com/"
+      },
+      "visual": {
+        "motif": "market-bars",
+        "palette": [
+          "#0E2728",
+          "#081416",
+          "#5EEAD4"
+        ]
+      },
+      "en": {
+        "headline": "Specialty Coffee Exports From Southern Estates Hit Five-Year High",
+        "summary": "Traceable single-origin Arabica lots fetched stronger premiums from European and Japanese roasters.",
+        "script": "India's specialty coffee growers are closing out a standout export year. Single-origin, shade-grown beans from Chikmagalur, Coorg, and Araku Valley hit a five-year high in overseas shipments. Direct digital auctions helped small estates lock in stronger farm-gate prices with boutique roasters.",
+        "bullets": [
+          "Traceability tags verify altitude, roast profile, and harvest month.",
+          "Specialty grade share rose steadily relative to bulk commodity beans.",
+          "Roasters in Japan, Germany, and the UAE led repeat orders."
+        ],
+        "audioUrl": "/audio/story-22-en.mp3"
+      },
+      "hi": {
+        "headline": "दक्षिण भारत के स्पेशलिटी कॉफी निर्यात ने पांच साल का रिकॉर्ड तोड़ा",
+        "summary": "सिंगल-ओरिजिन अरेबिका बीन्स को यूरोप और जापान के रोस्टरों से बेहतर कीमत मिली है।",
+        "script": "भारत के कॉफी उत्पादकों के लिए यह साल निर्यात के लिहाज से बेहद शानदार रहा है। चिकमगलूर, कूर्ग और अराकू घाटी की छाया में उगी स्पेशलिटी कॉफी का निर्यात पांच साल के उच्चतम स्तर पर पहुंच गया। सीधी डिजिटल नीलामी से छोटे बागानों को अंतरराष्ट्रीय खरीदारों से बेहतर दाम मिले।",
+        "bullets": [
+          "ट्रेसेबिलिटी टैग से कॉफी की ऊंचाई और कटाई का महीना प्रमाणित होता है।",
+          "सामान्य कॉफी के मुकाबले प्रीमियम स्पेशलिटी कॉफी की हिस्सेदारी बढ़ी है।",
+          "जापान, जर्मनी और यूएई से सबसे ज़्यादा दोहराए गए ऑर्डर मिले।"
+        ],
+        "audioUrl": "/audio/story-22-hi.mp3"
+      },
+      "image": "/images/story-22.jpg"
+    },
+    {
+      "id": 23,
+      "categoryKey": "tech",
+      "category": {
+        "en": "Tech",
+        "hi": "टेक"
+      },
+      "publishedAgo": {
+        "en": "6h ago",
+        "hi": "6 घंटे पहले"
+      },
+      "durationSec": 34,
+      "source": {
+        "name": "The Verge",
+        "url": "https://www.theverge.com/"
+      },
+      "visual": {
+        "motif": "neural-grid",
+        "palette": [
+          "#182040",
+          "#0A0F1F",
+          "#7DD3FC"
+        ]
+      },
+      "en": {
+        "headline": "Offline-First Classroom Tablets Reach 8,500 Rural Schools in Pilot Expansion",
+        "summary": "Bilingual interactive math and science lessons sync overnight whenever local Wi-Fi returns.",
+        "script": "A nationwide edtech partnership has expanded offline-first learning tablets to 8,500 rural classrooms. Students can practice bilingual science simulations and audio-guided reading without needing constant mobile data. Progress summaries sync silently to teacher dashboards whenever a brief connection is available.",
+        "bullets": [
+          "Solar charging lockers keep classroom kits powered through outages.",
+          "Voice read-aloud support aids early readers in both Hindi and English.",
+          "Early pilot scores show stronger attendance in weekly math labs."
+        ],
+        "audioUrl": "/audio/story-23-en.mp3"
+      },
+      "hi": {
+        "headline": "ऑफलाइन क्लासरूम टैबलेट पायलट अब 8,500 ग्रामीण स्कूलों तक पहुंचा",
+        "summary": "द्विभाषी गणित और विज्ञान पाठ बिना इंटरनेट चलते हैं और नेटवर्क मिलते ही सिंक होते हैं।",
+        "script": "शिक्षा तकनीक से जुड़ी एक बड़ी साझेदारी ने 8,500 ग्रामीण स्कूलों तक ऑफलाइन क्लासरूम टैबलेट पहुंचा दिए हैं। छात्र अब लगातार मोबाइल डेटा के बिना ही हिंदी और अंग्रेज़ी में विज्ञान और गणित का अभ्यास कर सकते हैं। नेटवर्क आते ही उनकी प्रगति अपने आप शिक्षक के डैशबोर्ड पर अपडेट हो जाती है।",
+        "bullets": [
+          "सोलर चार्जिंग लॉकर बिजली कटौती में भी टैबलेट चालू रखते हैं।",
+          "बोलकर पढ़ाने वाला फीचर शुरुआती बच्चों की समझ को तेज़ करता है।",
+          "पायलट स्कूलों में साप्ताहिक गणित लैब की उपस्थिति में सुधार देखा गया।"
+        ],
+        "audioUrl": "/audio/story-23-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Classroom_in_India.jpg?width=1600",
+      "fallbackImage": "/images/story-15.jpg"
+    },
+    {
+      "id": 24,
+      "categoryKey": "science",
+      "category": {
+        "en": "Science",
+        "hi": "विज्ञान"
+      },
+      "publishedAgo": {
+        "en": "6h ago",
+        "hi": "6 घंटे पहले"
+      },
+      "durationSec": 32,
+      "source": {
+        "name": "IIT Research",
+        "url": "https://www.iitm.ac.in/"
+      },
+      "visual": {
+        "motif": "orbital-stars",
+        "palette": [
+          "#1E2142",
+          "#090D1F",
+          "#C4B5FD"
+        ]
+      },
+      "en": {
+        "headline": "Researchers Develop Low-Cost Paper Sensor for Rapid Water Quality Checks",
+        "summary": "Smartphone camera scans detect common mineral spikes within two minutes at village taps.",
+        "script": "A university lab team has designed a postage-stamp-sized paper strip that tests drinking water quality in under two minutes. When paired with a basic smartphone camera app, color shifts flag excess fluoride or nitrate instantly. Community volunteers can map local water safety without expensive lab gear.",
+        "bullets": [
+          "Each biodegradable strip costs under five rupees in bulk production.",
+          "Results log automatically with optional GPS tags for panchayat dashboards.",
+          "Field validation runs across 120 rural water points next quarter."
+        ],
+        "audioUrl": "/audio/story-24-en.mp3"
+      },
+      "hi": {
+        "headline": "पानी की तुरंत जांच के लिए शोधकर्ताओं ने बनाया सस्ता पेपर सेंसर",
+        "summary": "स्मार्टफोन कैमरे की मदद से दो मिनट में पीने के पानी में खनिजों की अधिकता पकड़ी जा सकेगी।",
+        "script": "शोधकर्ताओं की एक टीम ने डाक टिकट के आकार की एक पेपर स्ट्रिप तैयार की है जो दो मिनट से भी कम समय में पानी की गुणवत्ता जांच लेती है। फोन कैमरे से स्कैन करते ही रंग का बदलाव फ्लोराइड या नाइट्रेट की अधिकता बता देता है। इससे बिना महंगी लैब के गांवों में ही पानी की सुरक्षित जांच हो सकेगी।",
+        "bullets": [
+          "थोक उत्पादन में प्रत्येक बायोडिग्रेडेबल स्ट्रिप की कीमत पांच रुपये से कम।",
+          "रिजल्ट सीधे पंचायत डैशबोर्ड पर लोकेशन के साथ दर्ज हो सकते हैं।",
+          "अगली तिमाही में 120 ग्रामीण जल स्रोतों पर इसका फील्ड टेस्ट होगा।"
+        ],
+        "audioUrl": "/audio/story-24-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/PH_indicator_paper.jpg?width=1600",
+      "fallbackImage": "/images/story-06.jpg"
+    },
+    {
+      "id": 25,
+      "categoryKey": "culture",
+      "category": {
+        "en": "Culture",
+        "hi": "संस्कृति"
+      },
+      "publishedAgo": {
+        "en": "6h ago",
+        "hi": "6 घंटे पहले"
+      },
+      "durationSec": 35,
+      "source": {
+        "name": "Indian Express Books",
+        "url": "https://indianexpress.com/"
+      },
+      "visual": {
+        "motif": "editorial-stripes",
+        "palette": [
+          "#2E1B2B",
+          "#110B16",
+          "#FDA4AF"
+        ]
+      },
+      "en": {
+        "headline": "Independent Bookshops Launch Audio-First Commuter Picks for 2027",
+        "summary": "Neighborhood curators across 15 cities shared short bilingual reading lists to wrap up the year.",
+        "script": "And for our final story of the evening, independent bookshops across 15 Indian cities have unveiled their favorite audio-first commuter picks for 2027. Curators highlighted brisk history essays, modern Hindi short stories, and calming science reads designed for 20-minute journeys. A lovely reminder to close your day curious and unhurried.",
+        "bullets": [
+          "Lists pair printed paperbacks with narrated regional audiobook editions.",
+          "Community reading clubs will host Sunday morning swap tables.",
+          "That wraps tonight's Top 25 briefing — thank you for listening with Brief25."
+        ],
+        "audioUrl": "/audio/story-25-en.mp3"
+      },
+      "hi": {
+        "headline": "स्वतंत्र किताब दुकानों ने 2027 के लिए चुनीं ऑडियो-फ्रेंडली किताबों की सूची",
+        "summary": "15 शहरों के क्यूरेटरों ने सफर के दौरान सुनने लायक संक्षिप्त हिंदी और अंग्रेज़ी रचनाएं साझा की हैं।",
+        "script": "और शाम के इस आखिरी समाचार में, देश के 15 शहरों की स्वतंत्र किताब दुकानों ने 2027 के लिए अपनी पसंदीदा ऑडियो-फ्रेंडली किताबों की सूची जारी की है। इसमें छोटे इतिहास निबंध, आधुनिक हिंदी कहानियां और सरल विज्ञान किताबें शामिल हैं जो 20 मिनट के सफर के लिए बिल्कुल सही हैं। ब्रीफ25 के आज के टॉप 25 बुलेटिन में जुड़ने के लिए धन्यवाद।",
+        "bullets": [
+          "सूची में प्रिंट किताबों के साथ क्षेत्रीय ऑडियोबुक संस्करण भी जुड़े हैं।",
+          "कम्युनिटी रीडिंग क्लब रविवार सुबह बुक-स्वैप बैठकें करेंगे।",
+          "यही था आज का टॉप 25 बुलेटिन — कल सुबह फिर मिलेंगे।"
+        ],
+        "audioUrl": "/audio/story-25-hi.mp3"
+      },
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Moe%27s_Books_in_Berkeley,_California_01.jpg?width=1600",
+      "fallbackImage": "/images/story-07.jpg"
+    }
+  ]
+}
