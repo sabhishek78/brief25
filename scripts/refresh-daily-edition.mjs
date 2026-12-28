@@ -21,7 +21,19 @@ const ROOT = path.resolve(__dirname, '..');
 const EDITION_PATH = path.join(ROOT, 'data', 'edition.json');
 
 const RSS_URL = 'https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en';
+const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const BATCH_SEP = '\n|||\n';
 const VALID_CATEGORIES = ['india', 'economy', 'tech', 'world', 'sports', 'science', 'culture'];
+
+function hasDevanagari(str = '') {
+  return /[\u0900-\u097F]/.test(String(str));
+}
+
+function recordProviderError(stats, provider, err) {
+  if (!stats.errors[provider]) {
+    stats.errors[provider] = String(err?.message || err);
+  }
+}
 
 const CATEGORY_LABELS = {
   india: { en: 'India', hi: 'भारत' },
@@ -311,33 +323,104 @@ async function fetchRssItems(limit) {
   }
 }
 
-async function translateToHindi(text) {
-  const trimmed = String(text || '').trim();
+function parseBatchOutput(joined, expectedLen) {
+  const parts = String(joined || '').split(/\s*\|\|\|\s*/).map((s) => s.trim());
+  if (parts.length !== expectedLen) return null;
+  if (parts.some((p) => !p || !hasDevanagari(p))) return null;
+  return parts;
+}
+
+async function translateBatchGtx(fields, stats) {
+  const query = fields.join(BATCH_SEP);
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(query)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': CHROME_UA }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data?.[0])) throw new Error('Unexpected payload');
+    const joined = data[0].map((part) => (Array.isArray(part) ? part[0] || '' : '')).join('');
+    const parsed = parseBatchOutput(joined, fields.length);
+    if (!parsed) throw new Error('Batch split mismatch or missing Devanagari');
+    return parsed;
+  } catch (err) {
+    recordProviderError(stats, 'gtx', err);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function translateBatchClients5(fields, stats) {
+  const query = fields.join(BATCH_SEP);
+  const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=hi&q=${encodeURIComponent(query)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': CHROME_UA }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const joined = Array.isArray(data)
+      ? (Array.isArray(data[0]) ? data[0][0] : data[0])
+      : '';
+    const parsed = parseBatchOutput(joined, fields.length);
+    if (!parsed) throw new Error('Batch split mismatch or missing Devanagari');
+    return parsed;
+  } catch (err) {
+    recordProviderError(stats, 'clients5', err);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function translateFieldMyMemory(text, stats) {
+  const trimmed = String(text || '').trim().slice(0, 460);
   if (!trimmed) return '';
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(trimmed)}`;
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=en|hi&de=brief25@users.noreply.github.com`;
 
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       const res = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'Brief25Bot/1.0' }
+        headers: { 'User-Agent': CHROME_UA }
       });
-      if (!res.ok) throw new Error(`Translate HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (!Array.isArray(data?.[0])) throw new Error('Unexpected translate payload');
-      const out = data[0].map((part) => (Array.isArray(part) ? part[0] || '' : '')).join('').trim();
-      if (out) return out;
-    } catch {
-      if (attempt < 2) {
-        await new Promise((r) => setTimeout(r, 600 * attempt));
+      const out = String(data?.responseData?.translatedText || '').trim();
+      if (!out || /MYMEMORY WARNING|PLEASE SELECT TWO DISTINCT LANGUAGES/i.test(out)) {
+        throw new Error('Provider warning or empty text');
+      }
+      if (!hasDevanagari(out)) {
+        throw new Error('Missing Devanagari');
+      }
+      return out;
+    } catch (err) {
+      if (attempt === 2) {
+        recordProviderError(stats, 'mymemory', err);
+      } else {
+        await new Promise((r) => setTimeout(r, 500));
       }
     } finally {
       clearTimeout(timeout);
     }
   }
   return '';
+}
+
+function ensureDanda(text = '') {
+  const t = String(text || '').trim();
+  if (!t) return '';
+  return /[।.!?]$/.test(t) ? t : `${t}।`;
 }
 
 async function runWithConcurrency(items, concurrency, fn) {
@@ -385,26 +468,41 @@ function buildEnglishCopy(item) {
   return { headline: item.headline, summary, script, bullets };
 }
 
-async function enrichZeroKeyItem(item) {
+async function enrichZeroKeyItem(item, stats) {
   const categoryKey = classifyCategory(item.headline, item.snippet);
   const en = buildEnglishCopy(item);
+  const fields = [en.headline, en.summary, en.script, en.bullets[1], en.bullets[2]];
 
-  const [hiHead, hiSummary, hiScript, hiBullet0, hiBullet1, hiBullet2] = await Promise.all([
-    translateToHindi(en.headline),
-    translateToHindi(en.summary),
-    translateToHindi(en.script),
-    translateToHindi(en.bullets[0]),
-    translateToHindi(en.bullets[1]),
-    translateToHindi(en.bullets[2])
-  ]);
+  let translated = await translateBatchGtx(fields, stats);
+  if (translated) {
+    stats.gtx += 1;
+  } else {
+    translated = await translateBatchClients5(fields, stats);
+    if (translated) {
+      stats.clients5 += 1;
+    } else {
+      const mmResults = [];
+      for (const f of fields) {
+        mmResults.push(await translateFieldMyMemory(f, stats));
+      }
+      if (mmResults.some((r) => hasDevanagari(r))) {
+        stats.mymemory += 1;
+        translated = mmResults;
+      } else {
+        stats.fallback += 1;
+        translated = ['', '', '', '', ''];
+      }
+    }
+  }
 
+  const [hiHead, hiSummary, hiScript, hiBullet1, hiBullet2] = translated;
   const fallbackHead = `${item.headline} (${item.sourceName})`;
   const hi = {
     headline: hiHead || fallbackHead,
     summary: hiSummary || `${item.sourceName} की प्रमुख खबर। विस्तृत जानकारी के लिए मूल रिपोर्ट देखें।`,
     script: hiScript || `${item.headline}। ${item.sourceName} के अनुसार पूरी रिपोर्ट इस कार्ड पर उपलब्ध है।`,
     bullets: [
-      hiBullet0 || `${item.headline}।`,
+      hiHead ? ensureDanda(hiHead) : `${item.headline}।`,
       hiBullet1 || `यह रिपोर्ट ${item.sourceName} द्वारा प्रकाशित की गई है।`,
       hiBullet2 || `पूरी जानकारी के लिए ${item.sourceName} का मूल लिंक खोलें।`
     ]
@@ -557,11 +655,14 @@ async function main() {
     }
   }
 
-  const enrichedList = await runWithConcurrency(items, 4, async (item) => {
+  const translateStats = { gtx: 0, clients5: 0, mymemory: 0, fallback: 0, errors: {} };
+  const enrichedList = await runWithConcurrency(items, 2, async (item) => {
     if (geminiMap.has(item.id)) {
       return geminiMap.get(item.id);
     }
-    return enrichZeroKeyItem(item);
+    const result = await enrichZeroKeyItem(item, translateStats);
+    await new Promise((r) => setTimeout(r, 250));
+    return result;
   });
 
   const enrichedById = new Map(enrichedList.map((e) => [e.id, e]));
@@ -602,6 +703,15 @@ async function main() {
     updatedAt: meta.updatedAt,
     stories
   };
+
+  const devanagariCount = stories.filter((s) => hasDevanagari(s.hi.headline)).length;
+  console.log(
+    `TRANSLATE_STATS: gtx=${translateStats.gtx} clients5=${translateStats.clients5} ` +
+    `mymemory=${translateStats.mymemory} fallback=${translateStats.fallback} devanagari=${devanagariCount}/${stories.length}`
+  );
+  if (Object.keys(translateStats.errors).length > 0) {
+    console.log(`TRANSLATE_ERRORS: ${JSON.stringify(translateStats.errors)}`);
+  }
 
   if (dryRun) {
     console.log(`REFRESH_OK: mode=${mode}, stories=${stories.length}, edition=${meta.editionId} (dry-run)`);
