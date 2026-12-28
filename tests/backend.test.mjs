@@ -416,6 +416,7 @@ describe('HTTP Server Integration & Security', () => {
     assert.match(wf, /workflow_dispatch:/);
     assert.match(wf, /refresh-daily-edition\.mjs/);
     assert.match(wf, /GEMINI_API_KEY:\s*\$\{\{\s*secrets\.GEMINI_API_KEY\s*\}\}/);
+    assert.match(wf, /GROQ_API_KEY:\s*\$\{\{\s*secrets\.GROQ_API_KEY\s*\}\}/);
     assert.match(wf, /generate-female-audio\.py --force --no-curated --concurrency 3/);
   });
 
@@ -454,6 +455,8 @@ describe('HTTP Server Integration & Security', () => {
     assert.ok(refreshJs.includes('buildStoryImageReel('), 'refresh script missing buildStoryImageReel');
     assert.ok(refreshJs.includes('function upgradeImageToHd('), 'refresh script missing upgradeImageToHd');
     assert.ok(refreshJs.includes('function imageCanonicalKey('), 'refresh script missing imageCanonicalKey');
+    assert.ok(refreshJs.includes('function stripDatesAndDatelines('), 'refresh script missing stripDatesAndDatelines');
+    assert.ok(refreshJs.includes('async function callGroqBatch('), 'refresh script missing callGroqBatch');
     assert.ok(appJs.includes('layer.naturalWidth < 760'), 'app.js missing HD naturalWidth guard');
   });
 });

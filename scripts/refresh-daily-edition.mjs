@@ -97,7 +97,35 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 const HI_MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live)\s*$/i;
-const LEADING_NOISE_RE = /^(?:breaking\s+news|live\s+updates?|[^:]{2,36}\s+live\s+updates?|watch|video|explained|in\s+pics?|exclusive|opinion|analysis|update)\s*[:\-–—]\s*/i;
+const LEADING_NOISE_RE = /^(?:breaking\s+news|live\s+updates?|[^:]{2,36}\s+live\s+updates?|watch|video|explained|in\s+pics?|exclusive|opinion|analysis|update|share\s+buyback|stock\s+in\s+focus|dividend\s+alert|market\s+update|just\s+in|big\s+breaking)\s*[:\-–—]\s*/i;
+const WIRE_DATELINE_RE = /^[A-Z][A-Za-z\s.'-]{1,32},\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*20\d{2})?\s*(?:\((?:PTI|ANI|IANS|AFP|Reuters|AP|Bloomberg|UNI|HT|TOI)\))?\s*[:\-–—]?\s*/;
+const WIRE_TAG_RE = /\s*\((?:PTI|ANI|IANS|AFP|Reuters|AP|UNI|Bloomberg)\)\s*/gi;
+const LEADING_WIRE_RE = /^(?:PTI|ANI|IANS|Reuters|AFP|AP|UNI|Bloomberg)\s*[:\-–—]\s*/i;
+const WEEKDAY_FILLER_RE = /\b(?:on|this|last)\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?:\s+(?:morning|afternoon|evening|night))?\b,?\s*/gi;
+const MONTH_DATE_PHRASE_RE = /\b(?:on|by|from|as\s+of|until|till|since)?\s*(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?)(?:,?\s*20\d{2})?\b,?\s*/gi;
+const CURRENT_YEAR_TAG_RE = /\b(?:in\s+)?(?:2025|2026|2027)\b/gi;
+
+function stripDatesAndDatelines(raw = '') {
+  let text = String(raw || '').trim();
+  if (!text) return '';
+  text = text.replace(WIRE_DATELINE_RE, '');
+  text = text.replace(LEADING_WIRE_RE, '');
+  text = text.replace(WIRE_TAG_RE, ' ');
+  text = text.replace(WEEKDAY_FILLER_RE, ' ');
+  text = text.replace(MONTH_DATE_PHRASE_RE, ' ');
+  text = text.replace(CURRENT_YEAR_TAG_RE, ' ');
+  text = text
+    .replace(/\b(?:on|by|from|as of|until|till)\s+(?=[,.;:!?]|$)/gi, '')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/([,;:])\s*[,;:]+/g, '$1 ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,:;\-–—]+/, '')
+    .trim();
+  if (text && /^[a-z]/.test(text)) {
+    text = text[0].toUpperCase() + text.slice(1);
+  }
+  return text;
+}
 const CLICKBAIT_TAIL_RE = /\s*[:\-–—]\s*(?:check\s+(?:price|amount|date|details?|full\s+list|eligibility|status|steps?|how|timings?|results?)\b.*|here'?s?\s+(?:all\s+you\s+need\s+to\s+know|how\b.*|what\s+(?:we\s+know|you\s+need\s+to\s+know)\b.*|why\b.*)|know\s+(?:all\s+details?|everything|more)\b.*|all\s+you\s+need\s+to\s+know.*|how\s+does\s+it\s+work\??|see\s+full\s+details.*|read\s+(?:here|more|full\s+story).*|full\s+list\s+here.*|step-by-step\s+guide.*|deadline\s+to\s+buy\b.*)$/i;
 const JUNK_HEADLINE_RE = /\b(horoscope|rashifal|panchang|wordle|connections hint|today'?s top news|top news of the day|quiz of the day|crossword|sudoku)\b/i;
 const MEDIA_TAG_RE = /[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi;
@@ -176,7 +204,9 @@ function polishHeadline(raw = '') {
     text = text.replace(TRAILING_NOISE_RE, '').trim();
   }
   text = text.replace(CLICKBAIT_TAIL_RE, '').trim();
+  text = stripDatesAndDatelines(text);
   text = text
+    .replace(/,\s*record\s+date\s+(?:tomorrow|soon|today|set)\b/gi, '')
     .replace(/\s*[|¦│]+\s*/g, ': ')
     .replace(/\s*;\s*/g, ', ')
     .replace(/\s*:\s*:\s*/g, ': ')
@@ -775,14 +805,35 @@ async function runWithConcurrency(items, concurrency, fn) {
   return results;
 }
 
+function trimSpokenLine(raw = '', maxChars = 165) {
+  let line = stripDatesAndDatelines(cleanSpokenScript(raw, 'en'));
+  if (!line) return '';
+  if (line.length > maxChars) {
+    const windowText = line.slice(0, maxChars);
+    const breaks = [
+      windowText.lastIndexOf(' — '),
+      windowText.lastIndexOf(', which '),
+      windowText.lastIndexOf(', while '),
+      windowText.lastIndexOf(', with '),
+      windowText.lastIndexOf('; ')
+    ].filter((idx) => idx >= 58);
+    if (breaks.length > 0) {
+      const cut = Math.max(...breaks);
+      line = `${line.slice(0, cut).trim().replace(/[,;:\s]+$/, '')}.`;
+    }
+  }
+  if (!/[.!?]$/.test(line)) line = `${line}.`;
+  return line;
+}
+
 function buildEnglishCopy(item) {
   const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
   const sents = Array.isArray(item.articleSentences) ? item.articleSentences : [];
 
-  const firstLine = sents[0] ? cleanSpokenScript(sents[0], 'en') : '';
+  const firstLine = sents[0] ? trimSpokenLine(sents[0], 165) : '';
   const summary = firstLine || `${cleanHead}.`;
 
-  // Snappy audio brief: headline + 1 crisp summary sentence (~10-15s per story)
+  // Snappy audio brief: headline + 1 crisp conversational summary sentence
   const script = cleanSpokenScript(
     firstLine ? `${cleanHead}. ${firstLine}` : `${cleanHead}.`,
     'en'
@@ -790,7 +841,8 @@ function buildEnglishCopy(item) {
 
   const bullets = [];
   for (const s of sents) {
-    bullets.push(cleanSpokenScript(s, 'en'));
+    const cleanB = stripDatesAndDatelines(cleanSpokenScript(s, 'en'));
+    if (cleanB) bullets.push(cleanB);
     if (bullets.length >= 3) break;
   }
   if (bullets.length === 0) bullets.push(`${cleanHead}.`);
@@ -997,29 +1049,27 @@ function isValidEnrichedStory(obj) {
   return true;
 }
 
-async function callGeminiBatch(apiKey, batch) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  const payloadItems = batch.map((item) => ({
-    id: item.id,
-    headline: item.headline,
-    articleSummary: (item.articleSentences || []).slice(0, 5).join(' ')
-  }));
+function buildEditorialPrompt(payloadItems, wrapInObject = false) {
+  const formatLine = wrapInObject
+    ? 'Return ONLY a valid JSON object shaped as {"stories": [ ... ]} with one item per input, preserving each exact "id".'
+    : 'Return ONLY a valid JSON array with one object per input item, preserving each exact "id".';
 
-  const prompt = `You are a sharp, trustworthy broadcast news editor for Brief25.
-Rewrite the following news items into catchy, grammatically flawless, 100% factual English and Devanagari Hindi audio briefs.
+  return `You are a warm, sharp friend casually catching a listener up on today's top news for Brief25.
+Rewrite these news items so they sound catchy, relaxed, natural, and genuinely interesting to hear aloud — NEVER stiff or robotic wire-service copy.
 
 Strict rules:
-- Rewrite each "headline" to be punchy, grammatically crisp, active-voice, and engaging (8-14 words). Zero clickbait tails ("Check price", "Here's how", "Live Updates:"), zero semicolons, and zero invented facts/numbers.
-- Stay strictly factual to each headline and articleSummary. Do NOT invent quotes, dates, or outcomes.
-- "summary": 1 crisp factual sentence (12-20 words), without "Reported by".
-- "script": strictly the rewritten headline followed by that 1 short summary sentence (22-35 words total).
+- Stay 100% factually faithful to each headline and articleSummary. Do NOT invent numbers, quotes, claims, or outcomes.
+- ZERO dates, ZERO weekdays ("on Monday", "Dec 28", "in 2026"), ZERO wire-agency tags ("PTI", "Reuters", "ANI"), and ZERO bureaucratic jargon.
+- "en.headline": catchy, spoken-friendly, active voice, 7-13 words. No clickbait tails ("Check price", "Here's how", "Live Updates:"), no semicolons.
+- "en.summary": 1 crisp informal-informative sentence (12-19 words) explaining what actually happened or why it matters.
+- "en.script": strictly the rewritten headline followed by that 1 short summary sentence (20-32 words total).
 - Do NOT say "Reported by", "According to [outlet]", or read source names/URLs/vertical bars aloud.
-- "bullets": array of exactly 3 concise factual takeaway strings.
+- "bullets": array of exactly 3 short factual takeaway strings (also date/agency-free).
 - "categoryKey" must be one of: ${VALID_CATEGORIES.join(', ')}.
-- "hi" must be written in clean, idiomatic Devanagari Hindi (not literal word-for-word translation or Hinglish).
-- Return ONLY a valid JSON array with one object per input item, preserving each exact "id".
+- "hi" must read like a charismatic, friendly Hindi radio host speaking natural everyday Devanagari Hindi — NOT literal machine translation or Hinglish!
+- ${formatLine}
 
-Schema for each object:
+Schema for each story object:
 {
   "id": 1,
   "categoryKey": "india",
@@ -1029,6 +1079,16 @@ Schema for each object:
 
 Input items:
 ${JSON.stringify(payloadItems, null, 2)}`;
+}
+
+async function callGeminiBatch(apiKey, batch) {
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const payloadItems = batch.map((item) => ({
+    id: item.id,
+    headline: item.headline,
+    articleSummary: (item.articleSentences || []).slice(0, 5).join(' ')
+  }));
+  const prompt = buildEditorialPrompt(payloadItems, false);
 
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1043,7 +1103,7 @@ ${JSON.stringify(payloadItems, null, 2)}`;
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.3
+            temperature: 0.45
           }
         })
       });
@@ -1065,12 +1125,53 @@ ${JSON.stringify(payloadItems, null, 2)}`;
   throw new Error('All Gemini models failed');
 }
 
-async function enrichWithGemini(apiKey, items) {
+async function callGroqBatch(apiKey, batch) {
+  const payloadItems = batch.map((item) => ({
+    id: item.id,
+    headline: item.headline,
+    articleSummary: (item.articleSentences || []).slice(0, 5).join(' ')
+  }));
+  const prompt = buildEditorialPrompt(payloadItems, true);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        temperature: 0.45,
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    if (!res.ok) {
+      throw new Error(`Groq HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content || '';
+    const parsed = JSON.parse(content);
+    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.stories) ? parsed.stories : null);
+    if (!list) throw new Error('Groq output missing stories array');
+    return list;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function enrichWithAi(provider, apiKey, items) {
   const enrichedMap = new Map();
   const batchSize = 13;
   for (let i = 0; i < items.length; i += batchSize) {
     const batch = items.slice(i, i + batchSize);
-    const result = await callGeminiBatch(apiKey, batch);
+    const result = provider === 'gemini'
+      ? await callGeminiBatch(apiKey, batch)
+      : await callGroqBatch(apiKey, batch);
     for (const entry of result) {
       const id = Number(entry?.id);
       if (Number.isFinite(id) && isValidEnrichedStory(entry)) {
@@ -1115,26 +1216,38 @@ async function main() {
   console.log(`SUMMARIES_EXTRACTED: multi_sentence=${withArticleText}/${items.length}`);
 
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const groqKey = (process.env.GROQ_API_KEY || '').trim();
   let mode = 'zero-key';
-  let geminiMap = new Map();
+  let aiMap = new Map();
 
   if (geminiKey) {
     try {
-      geminiMap = await enrichWithGemini(geminiKey, items);
-      if (geminiMap.size > 0) {
-        mode = geminiMap.size === items.length ? 'gemini' : 'gemini+zero-key';
+      aiMap = await enrichWithAi('gemini', geminiKey, items);
+      if (aiMap.size > 0) {
+        mode = aiMap.size === items.length ? 'gemini' : 'gemini+zero-key';
       }
     } catch (err) {
-      console.warn(`Gemini enrichment failed (${err.message}); falling back to zero-key translation mode.`);
-      geminiMap = new Map();
-      mode = 'zero-key';
+      console.warn(`Gemini enrichment failed (${err.message}); trying next option.`);
+      aiMap = new Map();
+    }
+  }
+
+  if (aiMap.size === 0 && groqKey) {
+    try {
+      aiMap = await enrichWithAi('groq', groqKey, items);
+      if (aiMap.size > 0) {
+        mode = aiMap.size === items.length ? 'groq' : 'groq+zero-key';
+      }
+    } catch (err) {
+      console.warn(`Groq enrichment failed (${err.message}); falling back to zero-key mode.`);
+      aiMap = new Map();
     }
   }
 
   const translateStats = { gtx: 0, clients5: 0, mymemory: 0, fallback: 0, errors: {} };
   const enrichedList = await runWithConcurrency(items, 2, async (item) => {
-    if (geminiMap.has(item.id)) {
-      return geminiMap.get(item.id);
+    if (aiMap.has(item.id)) {
+      return aiMap.get(item.id);
     }
     const result = await enrichZeroKeyItem(item, translateStats);
     await new Promise((r) => setTimeout(r, 250));
