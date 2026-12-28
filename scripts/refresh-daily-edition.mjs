@@ -1,14 +1,15 @@
 /**
  * Brief25 Daily Edition Refresh Script (zero external npm deps).
  *
- * Fetches top India news from Google News India RSS, classifies categories,
- * enriches bilingual English & Hindi scripts using:
+ * Fetches real top news from direct publisher RSS feeds (Livemint, NDTV, BBC News),
+ * extracts concise article lead paragraphs for true 2-3 sentence newsroom summaries
+ * (zero "Reported by ..." / "According to ..." filler), and enriches English & Hindi:
  *   - Mode A: Gemini API (gemini-2.5-flash -> gemini-2.0-flash) when GEMINI_API_KEY is set
- *   - Mode B: Zero-key fallback (clean RSS copy + Google Translate public endpoint)
+ *   - Mode B: Zero-key fallback (3-provider translation: gtx -> clients5 -> MyMemory)
  *
  * Usage:
  *   node scripts/refresh-daily-edition.mjs
- *   node scripts/refresh-daily-edition.mjs --dry-run --limit 3
+ *   node scripts/refresh-daily-edition.mjs --dry-run --limit 5
  */
 
 import fs from 'node:fs/promises';
@@ -20,20 +21,37 @@ const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const EDITION_PATH = path.join(ROOT, 'data', 'edition.json');
 
-const RSS_URL = 'https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en';
+const BACKUP_RSS_URL = 'https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en';
 const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const BATCH_SEP = '\n|||\n';
 const VALID_CATEGORIES = ['india', 'economy', 'tech', 'world', 'sports', 'science', 'culture'];
 
-function hasDevanagari(str = '') {
-  return /[\u0900-\u097F]/.test(String(str));
-}
+const CATEGORY_FEEDS = [
+  { categoryKey: 'india', sourceName: 'Livemint', url: 'https://www.livemint.com/rss/news' },
+  { categoryKey: 'india', sourceName: 'NDTV', url: 'https://feeds.feedburner.com/ndtvnews-india-news' },
+  { categoryKey: 'india', sourceName: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml' },
+  { categoryKey: 'economy', sourceName: 'Livemint', url: 'https://www.livemint.com/rss/markets' },
+  { categoryKey: 'economy', sourceName: 'NDTV Profit', url: 'https://feeds.feedburner.com/ndtvprofit-latest' },
+  { categoryKey: 'tech', sourceName: 'Livemint', url: 'https://www.livemint.com/rss/technology' },
+  { categoryKey: 'tech', sourceName: 'Gadgets 360', url: 'https://feeds.feedburner.com/gadgets360-latest' },
+  { categoryKey: 'tech', sourceName: 'BBC News', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml' },
+  { categoryKey: 'world', sourceName: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
+  { categoryKey: 'world', sourceName: 'NDTV', url: 'https://feeds.feedburner.com/ndtvnews-world-news' },
+  { categoryKey: 'sports', sourceName: 'NDTV Sports', url: 'https://feeds.feedburner.com/ndtvsports-latest' },
+  { categoryKey: 'science', sourceName: 'Livemint', url: 'https://www.livemint.com/rss/science' },
+  { categoryKey: 'science', sourceName: 'BBC News', url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml' },
+  { categoryKey: 'culture', sourceName: 'NDTV', url: 'https://feeds.feedburner.com/ndtvmovies-latest' }
+];
 
-function recordProviderError(stats, provider, err) {
-  if (!stats.errors[provider]) {
-    stats.errors[provider] = String(err?.message || err);
-  }
-}
+const CATEGORY_QUOTAS = {
+  india: 6,
+  economy: 4,
+  tech: 4,
+  world: 4,
+  sports: 3,
+  science: 2,
+  culture: 2
+};
 
 const CATEGORY_LABELS = {
   india: { en: 'India', hi: 'भारत' },
@@ -77,6 +95,20 @@ const CATEGORY_IMAGES = {
 
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const HI_MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+
+const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live)\s*$/i;
+const MEDIA_TAG_RE = /[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi;
+const BOILERPLATE_PARA_RE = /\b(cookie|subscribe|newsletter|follow us|download|copyright|sign in|mint premium|all rights reserved|advertisement|also read|read also|whatsapp|telegram|edgesuite|access denied|reference\s*#|click here|get live|breaking news alerts|turn on notifications|disclaimer|editorial note)\b/i;
+
+function hasDevanagari(str = '') {
+  return /[\u0900-\u097F]/.test(String(str));
+}
+
+function recordProviderError(stats, provider, err) {
+  if (!stats.errors[provider]) {
+    stats.errors[provider] = String(err?.message || err);
+  }
+}
 
 function parseArgs(argv) {
   let dryRun = false;
@@ -140,27 +172,12 @@ function decodeHtmlEntities(input = '') {
 
 function stripTags(html = '') {
   return decodeHtmlEntities(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
-
-function extractTag(block, tagName) {
-  const re = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, 'i');
-  const match = block.match(re);
-  return match ? decodeHtmlEntities(match[1]) : '';
-}
-
-function extractRssImage(block) {
-  const match = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*\burl=["']([^"']+)["']/i);
-  if (match && /^https?:\/\//i.test(match[1])) {
-    return decodeHtmlEntities(match[1]);
-  }
-  return '';
-}
-
-const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live)\s*$/i;
-const MEDIA_TAG_RE = /[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi;
 
 function cleanHeadlineText(raw = '') {
   let text = String(raw || '').trim();
@@ -181,6 +198,7 @@ function cleanSpokenScript(text = '', lang = 'en') {
   return String(text || '')
     .replace(/https?:\/\/\S+/gi, '')
     .replace(MEDIA_TAG_RE, ' ')
+    .replace(/\b(?:read more|click here|also read|read also)\b[:\s.-]*/gi, '')
     .replace(/\s*[|¦│]+\s*/g, ', ')
     .replace(/[•▪▸►↗*_~^#]+/g, ' ')
     .replace(/&/g, lang === 'hi' ? ' और ' : ' and ')
@@ -190,21 +208,19 @@ function cleanSpokenScript(text = '', lang = 'en') {
     .replace(/^[\s,;-]+|[\s,;-]+$/g, '');
 }
 
-function splitHeadlineAndSource(rawTitle, rawSource) {
-  const cleaned = stripTags(rawTitle);
-  const parts = cleaned.split(' - ');
-  if (parts.length > 1) {
-    const sourceFromTitle = parts.pop().trim();
-    const rawHead = parts.join(' - ').trim();
-    return {
-      headline: cleanHeadlineText(rawHead) || cleanHeadlineText(cleaned),
-      sourceName: stripTags(rawSource) || sourceFromTitle || 'Google News India'
-    };
+function extractTag(block, tagName) {
+  const re = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, 'i');
+  const match = block.match(re);
+  return match ? decodeHtmlEntities(match[1]) : '';
+}
+
+function extractRssImage(block) {
+  const match = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*\burl=["']([^"']+)["']/i);
+  if (match && /^https?:\/\//i.test(match[1])) {
+    return decodeHtmlEntities(match[1]);
   }
-  return {
-    headline: cleanHeadlineText(cleaned),
-    sourceName: stripTags(rawSource) || 'Google News India'
-  };
+  const imgTag = decodeHtmlEntities(block.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i)?.[1] || '');
+  return /^https?:\/\//i.test(imgTag) ? imgTag : '';
 }
 
 function formatPublishedAgo(pubDateStr, nowMs = Date.now()) {
@@ -229,19 +245,19 @@ function formatPublishedAgo(pubDateStr, nowMs = Date.now()) {
 
 function classifyCategory(title = '', extra = '') {
   const lower = `${title} ${extra}`.toLowerCase();
-  if (/\b(sensex|nifty|rbi|rupee|gdp|market|stock|shares|bank|export|inflation|budget|economy|tax|ipo|trade|tariff|gst|sebi|mutual fund)\b/.test(lower)) {
+  if (/\b(sensex|nifty|rbi|rupee|gdp|market|stock|shares|bank|export|inflation|budget|economy|tax|ipo|dividend|trade|tariff|gst|sebi|mutual fund)\b/.test(lower)) {
     return 'economy';
   }
-  if (/\b(ai|artificial intelligence|chip|semiconductor|app|google|apple|microsoft|openai|meta|startup|cyber|tech|5g|cloud|phone|smartphone|software|laptop)\b/.test(lower)) {
+  if (/\b(ai|artificial intelligence|chip|semiconductor|app|google|apple|microsoft|openai|meta|startup|cyber|tech|5g|cloud|phone|smartphone|realme|vivo|software|laptop)\b/.test(lower)) {
     return 'tech';
   }
-  if (/\b(cricket|ipl|bcci|kohli|rohit|bumrah|hockey|olympic|badminton|football|fifa|chess|match|test|odi|t20|cup|medal|tennis|wrestling|athlete)\b/.test(lower)) {
+  if (/\b(cricket|ipl|bcci|kohli|rohit|bumrah|gavaskar|hockey|olympic|badminton|football|fifa|chess|match|test|odi|t20|cup|medal|tennis|wrestling|athlete)\b/.test(lower)) {
     return 'sports';
   }
-  if (/\b(isro|nasa|space|satellite|climate|research|science|rocket|moon|mars|solar|quantum|genome|weather|scientist|discovery|vaccine)\b/.test(lower)) {
+  if (/\b(isro|nasa|hubble|space|satellite|climate|research|science|rocket|moon|mars|solar|quantum|genome|weather|scientist|discovery|vaccine)\b/.test(lower)) {
     return 'science';
   }
-  if (/\b(film|cinema|bollywood|movie|festival|music|book|art|heritage|award|culture|actor|actress|temple|concert|theatre|oscar)\b/.test(lower)) {
+  if (/\b(film|cinema|bollywood|movie|festival|music|singer|book|art|heritage|award|culture|actor|actress|temple|concert|theatre|oscar)\b/.test(lower)) {
     return 'culture';
   }
   if (/\b(us|usa|trump|biden|china|uk|britain|europe|russia|ukraine|un|g20|global|japan|israel|iran|gaza|pakistan|bangladesh|world|summit|nato|who)\b/.test(lower)) {
@@ -252,7 +268,7 @@ function classifyCategory(title = '', extra = '') {
 
 function estimateDurationSec(script = '') {
   const words = String(script).trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(16, Math.min(45, Math.round(words / 2.4)));
+  return Math.max(16, Math.min(48, Math.round(words / 2.35)));
 }
 
 function pickLocalImage(categoryKey, catCounts) {
@@ -262,96 +278,337 @@ function pickLocalImage(categoryKey, catCounts) {
   return pool[idx % pool.length];
 }
 
+function tokenize(text = '') {
+  const stop = new Set([
+    'the', 'a', 'an', 'in', 'on', 'at', 'to', 'of', 'for', 'by', 'as', 'is', 'are', 'was',
+    'were', 'and', 'or', 'but', 'with', 'from', 'that', 'this', 'his', 'her', 'its', 'has',
+    'have', 'had', 'after', 'over', 'amid', 'says', 'said', 'will', 'new', 'how', 'why', 'what'
+  ]);
+  return String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !stop.has(w));
+}
+
 function normalizeHeadlineKey(text = '') {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-function extractRelatedItems(rawDescription, headline, sourceName) {
-  const raw = String(rawDescription || '');
-  const liMatches = [...raw.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)];
-  const normMain = normalizeHeadlineKey(headline);
-  const related = [];
-
-  for (const m of liMatches) {
-    const liHtml = m[1];
-    const anchorMatch = liHtml.match(/<a[^>]*>([\s\S]*?)<\/a>/i);
-    const fontMatch = liHtml.match(/<font[^>]*>([\s\S]*?)<\/font>/i);
-    const relHead = cleanHeadlineText(anchorMatch ? stripTags(anchorMatch[1]) : stripTags(liHtml));
-    const relSrc = fontMatch ? stripTags(fontMatch[1]) : '';
-    const normRel = normalizeHeadlineKey(relHead);
-    if (!normRel || normRel === normMain || normRel.includes(normMain) || normMain.includes(normRel)) {
-      continue;
-    }
-    related.push(relHead);
-    if (related.length >= 2) break;
+function overlapRatio(aText, bText) {
+  const aTokens = tokenize(aText);
+  const bSet = new Set(tokenize(bText));
+  if (aTokens.length === 0 || bSet.size === 0) return 0;
+  let shared = 0;
+  for (const tok of aTokens) {
+    if (bSet.has(tok)) shared += 1;
   }
-
-  return related;
+  return shared / Math.min(aTokens.length, bSet.size);
 }
 
-function extractContextSnippet(rawDescription, headline, sourceName) {
-  const raw = String(rawDescription || '');
-  // Google News RSS puts an <ol>/<li> list of duplicate/related headlines in description
-  if (/<li\b/i.test(raw) || /<a\b/i.test(raw)) {
-    return '';
+function splitEnglishSentences(text = '') {
+  const cleaned = cleanSpokenScript(text, 'en');
+  if (!cleaned) return [];
+  // Keep decimals (3.2) and common abbreviations intact
+  const safe = cleaned
+    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|Rs|No|vs|etc|U\.S|U\.K)\./gi, '$1__DOT__');
+  const raw = safe.match(/(?:[^.!?]|\.(?=\d))+[.!?]*/g) || [safe];
+  return raw
+    .map((s) => s.replace(/__DOT__/g, '.').trim())
+    .filter((s) => s.length >= 28 && !s.endsWith('...'));
+}
+
+function cleanRssDescriptionPrefix(desc = '') {
+  let out = stripTags(desc)
+    .replace(/\.{2,}\s*read more.*$/i, '')
+    .replace(/\s*read more\s*$/i, '')
+    .replace(/…\s*$/, '')
+    .trim();
+  // Trim SEO colon lead-ins like "IRCTC dividend 2026 announcement: IRCTC has..."
+  const colonIdx = out.indexOf(': ');
+  if (colonIdx > 8 && colonIdx <= 48 && /^[a-z0-9\s'’-]+:\s+[A-Z]/i.test(out)) {
+    const rest = out.slice(colonIdx + 2).trim();
+    if (rest.length >= 60) out = rest;
   }
-  const stripped = stripTags(raw);
-  if (!stripped) return '';
-  const normDesc = normalizeHeadlineKey(stripped);
-  const normHead = normalizeHeadlineKey(headline);
-  const normSrc = normalizeHeadlineKey(sourceName);
-  const withoutHead = normDesc.replace(normHead, '').replace(normSrc, '').trim();
-  if (withoutHead.length < 24) return '';
-  return stripped.length > 200 ? `${stripped.slice(0, 197).trim()}…` : stripped;
+  return out;
 }
 
-async function fetchRssItems(limit) {
+function selectUniqueSentences(candidates, headline, maxCount = 4) {
+  const kept = [];
+  for (const raw of candidates) {
+    const s = cleanSpokenScript(raw, 'en');
+    if (!s || s.length < 32 || s.length > 260) continue;
+    if (BOILERPLATE_PARA_RE.test(s)) continue;
+    if (!/[.!?]$/.test(s)) continue;
+    // Skip sentences that mostly just repeat the headline
+    if (overlapRatio(s, headline) > 0.72) continue;
+    // Skip sentences that duplicate one we already kept
+    if (kept.some((k) => overlapRatio(s, k) > 0.65)) continue;
+    kept.push(s);
+    if (kept.length >= maxCount) break;
+  }
+  return kept;
+}
+
+async function fetchSingleFeed(feed) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
-    const res = await fetch(RSS_URL, {
+    const res = await fetch(feed.url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'Brief25Bot/1.0 (+https://sabhishek78.github.io/brief25/)' }
+      headers: { 'User-Agent': CHROME_UA }
     });
-    if (!res.ok) throw new Error(`RSS HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const xml = await res.text();
     const rawItems = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)];
-
-    const seen = new Set();
-    const parsed = [];
+    const items = [];
     for (const match of rawItems) {
       const block = match[1];
-      const rawTitle = extractTag(block, 'title');
-      if (!rawTitle) continue;
-      const rawSource = extractTag(block, 'source');
-      const link = extractTag(block, 'link') || 'https://news.google.com/';
+      const rawTitle = stripTags(extractTag(block, 'title'));
+      const headline = cleanHeadlineText(rawTitle);
+      if (!headline || headline.length < 18) continue;
+      const link = extractTag(block, 'link') || '';
       const pubDate = extractTag(block, 'pubDate');
       const rawDesc = extractTag(block, 'description');
+      const rawContent = extractTag(block, 'content:encoded');
+      const descText = cleanRssDescriptionPrefix(rawDesc);
+      const contentText = cleanRssDescriptionPrefix(rawContent);
       const rssImage = extractRssImage(block);
-      const { headline, sourceName } = splitHeadlineAndSource(rawTitle, rawSource);
 
-      const dedupeKey = normalizeHeadlineKey(headline);
-      if (!dedupeKey || seen.has(dedupeKey)) continue;
-      seen.add(dedupeKey);
+      // Ignore Google News style duplicate headline <ol><li> lists
+      const hasHtmlList = /<li\b/i.test(rawDesc);
+      const baseText = hasHtmlList ? '' : (contentText.length > descText.length ? contentText : descText);
 
-      const snippet = extractContextSnippet(rawDesc, headline, sourceName);
-      const relatedItems = extractRelatedItems(rawDesc, headline, sourceName);
-      parsed.push({
-        id: parsed.length + 1,
+      items.push({
+        categoryKey: feed.categoryKey,
+        sourceName: feed.sourceName,
         headline,
-        sourceName,
         url: link.startsWith('http') ? link : 'https://news.google.com/',
         pubDate,
-        snippet,
-        relatedItems,
+        rssText: baseText,
         rssImage
       });
-      if (parsed.length >= limit) break;
     }
-    return parsed;
+    return items;
+  } catch (err) {
+    console.warn(`Feed failed (${feed.sourceName} ${feed.categoryKey}): ${err.message}`);
+    return [];
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function fetchBackupGoogleNews(limit) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(BACKUP_RSS_URL, {
+      signal: controller.signal,
+      headers: { 'User-Agent': CHROME_UA }
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const rawItems = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, limit);
+    return rawItems.map((match) => {
+      const block = match[1];
+      const rawTitle = stripTags(extractTag(block, 'title'));
+      const parts = rawTitle.split(' - ');
+      const sourceName = parts.length > 1 ? parts.pop().trim() : (stripTags(extractTag(block, 'source')) || 'Google News');
+      const headline = cleanHeadlineText(parts.join(' - ').trim() || rawTitle);
+      return {
+        categoryKey: classifyCategory(headline),
+        sourceName,
+        headline,
+        url: extractTag(block, 'link') || 'https://news.google.com/',
+        pubDate: extractTag(block, 'pubDate'),
+        rssText: '',
+        rssImage: extractRssImage(block)
+      };
+    }).filter((item) => item.headline.length >= 18);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function isDuplicateStory(item, chosen) {
+  const key = normalizeHeadlineKey(item.headline);
+  if (!key) return true;
+  for (const prev of chosen) {
+    if (normalizeHeadlineKey(prev.headline) === key) return true;
+    if (overlapRatio(item.headline, prev.headline) >= 0.62) return true;
+  }
+  return false;
+}
+
+async function fetchDirectStories(limit) {
+  const feedResults = await Promise.all(CATEGORY_FEEDS.map((f) => fetchSingleFeed(f)));
+  const buckets = new Map();
+  for (const cat of VALID_CATEGORIES) buckets.set(cat, []);
+
+  // Round-robin merge feeds within each category so outlets are mixed evenly
+  CATEGORY_FEEDS.forEach((feed, i) => {
+    const arr = buckets.get(feed.categoryKey);
+    const items = feedResults[i] || [];
+    for (let j = 0; j < items.length; j += 1) {
+      arr.push({ item: items[j], rank: j });
+    }
+  });
+  for (const cat of VALID_CATEGORIES) {
+    buckets.get(cat).sort((a, b) => a.rank - b.rank);
+  }
+
+  const chosen = [];
+  const catPicked = {};
+
+  // Pass 1: round-robin across all 7 categories respecting quotas so Top 10 spans everything
+  let addedInPass = true;
+  while (chosen.length < limit && addedInPass) {
+    addedInPass = false;
+    for (const cat of VALID_CATEGORIES) {
+      if (chosen.length >= limit) break;
+      if ((catPicked[cat] || 0) >= (CATEGORY_QUOTAS[cat] || 2)) continue;
+      const bucket = buckets.get(cat);
+      while (bucket.length > 0) {
+        const { item } = bucket.shift();
+        if (!isDuplicateStory(item, chosen)) {
+          chosen.push(item);
+          catPicked[cat] = (catPicked[cat] || 0) + 1;
+          addedInPass = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Pass 2: if still under limit, fill from remaining items across buckets
+  if (chosen.length < limit) {
+    const leftovers = [];
+    for (const cat of VALID_CATEGORIES) leftovers.push(...buckets.get(cat));
+    leftovers.sort((a, b) => a.rank - b.rank);
+    for (const { item } of leftovers) {
+      if (chosen.length >= limit) break;
+      if (!isDuplicateStory(item, chosen)) {
+        chosen.push(item);
+      }
+    }
+  }
+
+  // Emergency backup only if direct feeds returned < 15 stories
+  if (chosen.length < Math.min(15, limit)) {
+    const backup = await fetchBackupGoogleNews(limit);
+    for (const item of backup) {
+      if (chosen.length >= limit) break;
+      if (!isDuplicateStory(item, chosen)) {
+        chosen.push(item);
+      }
+    }
+  }
+
+  return chosen.map((item, idx) => ({ ...item, id: idx + 1 }));
+}
+
+async function fetchArticleLeadSentences(url, rssText, headline) {
+  const rssCandidates = splitEnglishSentences(rssText);
+  const paraCandidates = [];
+
+  if (/^https?:\/\//i.test(url) && !url.includes('news.google.com')) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': CHROME_UA,
+          Accept: 'text/html,application/xhtml+xml'
+        }
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const paras = [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+          .map((m) => stripTags(m[1]))
+          .filter((p) => p.length >= 60 && p.length <= 600 && !BOILERPLATE_PARA_RE.test(p))
+          .slice(0, 6);
+        for (const p of paras) {
+          paraCandidates.push(...splitEnglishSentences(p));
+        }
+      }
+    } catch {
+      // Fall back cleanly to RSS description sentences
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  // Prefer fuller article sentences while keeping clean RSS lead first if unique
+  const combined = [...rssCandidates, ...paraCandidates];
+  const unique = selectUniqueSentences(combined, headline, 5);
+  if (unique.length >= 1) return unique;
+
+  // Last resort if RSS text had no trailing period
+  const fallback = cleanSpokenScript(rssText, 'en');
+  if (fallback.length >= 30) {
+    return [/[.!?]$/.test(fallback) ? fallback : `${fallback}.`];
+  }
+  return [];
+}
+
+async function runWithConcurrency(items, concurrency, fn) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  async function worker() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await fn(items[idx], idx);
+    }
+  }
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+function buildEnglishCopy(item) {
+  const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
+  const sents = Array.isArray(item.articleSentences) ? item.articleSentences : [];
+
+  const summaryParts = [];
+  for (const s of sents) {
+    if (summaryParts.join(' ').length + s.length > 220 && summaryParts.length > 0) break;
+    summaryParts.push(s);
+    if (summaryParts.length >= 2) break;
+  }
+  const summary = summaryParts.length > 0
+    ? summaryParts.join(' ')
+    : `${cleanHead}.`;
+
+  // Spoken radio brief: headline, then 2-3 concise factual sentences from the article itself
+  const bodyParts = [];
+  let totalChars = cleanHead.length;
+  for (const s of sents) {
+    if (bodyParts.length >= 3) break;
+    if (bodyParts.length >= 2 && totalChars + s.length > 430) break;
+    bodyParts.push(s);
+    totalChars += s.length;
+  }
+  const script = cleanSpokenScript(
+    bodyParts.length > 0 ? `${cleanHead}. ${bodyParts.join(' ')}` : `${cleanHead}.`,
+    'en'
+  );
+
+  const bullets = [];
+  for (const s of sents) {
+    bullets.push(cleanSpokenScript(s, 'en'));
+    if (bullets.length >= 3) break;
+  }
+  if (bullets.length === 0) bullets.push(`${cleanHead}.`);
+  if (bullets.length < 2) bullets.push(summary);
+  while (bullets.length < 3) {
+    bullets.push(`Further developments continue to unfold around this story.`);
+  }
+
+  return { headline: cleanHead, summary, script, bullets: bullets.slice(0, 3) };
 }
 
 function parseBatchOutput(joined, expectedLen) {
@@ -361,7 +618,7 @@ function parseBatchOutput(joined, expectedLen) {
   return parts;
 }
 
-async function translateBatchGtx(fields, stats) {
+async function translateBatchSingleGtx(fields, stats) {
   const query = fields.join(BATCH_SEP);
   const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(query)}`;
   const controller = new AbortController();
@@ -386,7 +643,20 @@ async function translateBatchGtx(fields, stats) {
   }
 }
 
-async function translateBatchClients5(fields, stats) {
+async function translateBatchGtx(fields, stats) {
+  const query = fields.join(BATCH_SEP);
+  if (encodeURIComponent(query).length > 1650 && fields.length > 2) {
+    const mid = Math.ceil(fields.length / 2);
+    const left = await translateBatchSingleGtx(fields.slice(0, mid), stats);
+    if (!left) return null;
+    const right = await translateBatchSingleGtx(fields.slice(mid), stats);
+    if (!right) return null;
+    return [...left, ...right];
+  }
+  return translateBatchSingleGtx(fields, stats);
+}
+
+async function translateBatchSingleClients5(fields, stats) {
   const query = fields.join(BATCH_SEP);
   const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=hi&q=${encodeURIComponent(query)}`;
   const controller = new AbortController();
@@ -412,7 +682,20 @@ async function translateBatchClients5(fields, stats) {
   }
 }
 
-async function translateFieldMyMemory(text, stats) {
+async function translateBatchClients5(fields, stats) {
+  const query = fields.join(BATCH_SEP);
+  if (encodeURIComponent(query).length > 1650 && fields.length > 2) {
+    const mid = Math.ceil(fields.length / 2);
+    const left = await translateBatchSingleClients5(fields.slice(0, mid), stats);
+    if (!left) return null;
+    const right = await translateBatchSingleClients5(fields.slice(mid), stats);
+    if (!right) return null;
+    return [...left, ...right];
+  }
+  return translateBatchSingleClients5(fields, stats);
+}
+
+async function translateShortMyMemory(text, stats) {
   const trimmed = String(text || '').trim().slice(0, 460);
   if (!trimmed) return '';
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=en|hi&de=brief25@users.noreply.github.com`;
@@ -448,66 +731,23 @@ async function translateFieldMyMemory(text, stats) {
   return '';
 }
 
-function ensureDanda(text = '') {
-  const t = String(text || '').trim();
-  if (!t) return '';
-  return /[।.!?]$/.test(t) ? t : `${t}।`;
-}
-
-async function runWithConcurrency(items, concurrency, fn) {
-  const results = new Array(items.length);
-  let cursor = 0;
-  async function worker() {
-    while (cursor < items.length) {
-      const idx = cursor;
-      cursor += 1;
-      results[idx] = await fn(items[idx], idx);
-    }
+async function translateFieldMyMemory(text, stats) {
+  const trimmed = String(text || '').trim();
+  if (trimmed.length <= 450) return translateShortMyMemory(trimmed, stats);
+  const parts = splitEnglishSentences(trimmed);
+  if (parts.length <= 1) return translateShortMyMemory(trimmed, stats);
+  const translated = [];
+  for (const part of parts) {
+    const t = await translateShortMyMemory(part, stats);
+    if (t) translated.push(t);
   }
-  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
-  await Promise.all(workers);
-  return results;
-}
-
-function buildEnglishCopy(item) {
-  const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
-  const hasSnippet = Boolean(item.snippet);
-  const related = (Array.isArray(item.relatedItems) ? item.relatedItems : [])
-    .map((r) => cleanHeadlineText(r).replace(/[.!?]+$/, '').trim())
-    .filter(Boolean);
-
-  const summary = hasSnippet
-    ? item.snippet
-    : related.length > 0
-      ? `Reported by ${item.sourceName}. Also developing: ${related[0]}.`
-      : `Top story reported by ${item.sourceName} in today's India news briefing.`;
-
-  const script = cleanSpokenScript(
-    hasSnippet
-      ? `${cleanHead}. ${item.snippet} Reported by ${item.sourceName}.`
-      : related.length > 0
-        ? `${cleanHead}. Reported by ${item.sourceName}. In related coverage, ${related[0]}.`
-        : `${cleanHead}. Reported by ${item.sourceName}.`,
-    'en'
-  );
-
-  const bullet2 = hasSnippet
-    ? item.snippet
-    : related[0]
-      ? `Related: ${related[0]}.`
-      : `Published by ${item.sourceName} in today's top headlines.`;
-  const bullet3 = related[1]
-    ? `Follow-up: ${related[1]}.`
-    : `Read full coverage and updates directly on ${item.sourceName}.`;
-
-  const bullets = [`${cleanHead}.`, bullet2, bullet3];
-  return { headline: cleanHead, summary, script, bullets };
+  return translated.join(' ');
 }
 
 async function enrichZeroKeyItem(item, stats) {
-  const categoryKey = classifyCategory(item.headline, item.snippet);
+  const categoryKey = VALID_CATEGORIES.includes(item.categoryKey) ? item.categoryKey : classifyCategory(item.headline);
   const en = buildEnglishCopy(item);
-  const fields = [en.headline, en.summary, en.script, en.bullets[1], en.bullets[2]];
+  const fields = [en.headline, en.summary, en.script, en.bullets[0], en.bullets[1], en.bullets[2]];
 
   let translated = await translateBatchGtx(fields, stats);
   if (translated) {
@@ -526,21 +766,20 @@ async function enrichZeroKeyItem(item, stats) {
         translated = mmResults;
       } else {
         stats.fallback += 1;
-        translated = ['', '', '', '', ''];
+        translated = ['', '', '', '', '', ''];
       }
     }
   }
 
-  const [hiHead, hiSummary, hiScript, hiBullet1, hiBullet2] = translated;
-  const fallbackHead = `${item.headline} (${item.sourceName})`;
+  const [hiHead, hiSummary, hiScript, hiB0, hiB1, hiB2] = translated;
   const hi = {
-    headline: hiHead || fallbackHead,
-    summary: hiSummary || `${item.sourceName} की प्रमुख खबर। विस्तृत जानकारी के लिए मूल रिपोर्ट देखें।`,
-    script: hiScript || `${item.headline}। ${item.sourceName} के अनुसार पूरी रिपोर्ट इस कार्ड पर उपलब्ध है।`,
+    headline: hiHead || item.headline,
+    summary: hiSummary || hiHead || en.summary,
+    script: hiScript || hiHead || en.script,
     bullets: [
-      hiHead ? ensureDanda(hiHead) : `${item.headline}।`,
-      hiBullet1 || `यह रिपोर्ट ${item.sourceName} द्वारा प्रकाशित की गई है।`,
-      hiBullet2 || `पूरी जानकारी के लिए ${item.sourceName} का मूल लिंक खोलें।`
+      hiB0 || hiHead || en.bullets[0],
+      hiB1 || hiSummary || en.bullets[1],
+      hiB2 || en.bullets[2]
     ]
   };
 
@@ -572,21 +811,21 @@ async function callGeminiBatch(apiKey, batch) {
   const payloadItems = batch.map((item) => ({
     id: item.id,
     headline: item.headline,
-    source: item.sourceName,
-    context: item.snippet || ''
+    articleSummary: (item.articleSentences || []).slice(0, 5).join(' ')
   }));
 
-  const prompt = `You are a bilingual Indian news anchor and editor for Brief25.
-Convert the following news headlines into crisp English and natural Devanagari Hindi broadcast items.
+  const prompt = `You are a crisp, trustworthy bilingual Indian radio news anchor for Brief25.
+Convert the following news items into natural English and Devanagari Hindi audio news briefs.
 
 Strict rules:
-- Stay strictly factual to each headline, source, and context snippet. Do NOT invent numbers, quotes, dates, or outcomes.
-- Return ONLY a valid JSON array with one object per input item, preserving each exact "id".
-- "categoryKey" must be one of: ${VALID_CATEGORIES.join(', ')}.
-- "summary": 1 crisp line (12-22 words).
-- "script": 2-3 natural spoken broadcast sentences (35-55 words), great for audio TTS, mentioning the source naturally.
+- Stay strictly factual to each headline and articleSummary. Do NOT invent numbers, quotes, dates, or outcomes.
+- Start "script" with the headline, then briefly summarize the article's key facts in 2-3 natural spoken sentences (45-70 words total).
+- Do NOT say "Reported by", "According to [outlet]", or read subheadings/source names/URLs/vertical bars aloud.
+- "summary": 1-2 crisp factual lines (18-32 words), also without "Reported by".
 - "bullets": array of exactly 3 concise factual takeaway strings.
+- "categoryKey" must be one of: ${VALID_CATEGORIES.join(', ')}.
 - "hi" must be written in clean, natural Devanagari Hindi (not transliterated Hinglish).
+- Return ONLY a valid JSON array with one object per input item, preserving each exact "id".
 
 Schema for each object:
 {
@@ -667,12 +906,21 @@ async function enrichWithGemini(apiKey, items) {
 
 async function main() {
   const { dryRun, limit } = parseArgs(process.argv.slice(2));
-  const items = await fetchRssItems(limit);
+  const rawItems = await fetchDirectStories(limit);
 
-  if (items.length < Math.min(10, limit)) {
-    console.warn(`REFRESH_SKIPPED: Only ${items.length} RSS items fetched (need >= ${Math.min(10, limit)}). Leaving data/edition.json unchanged.`);
+  if (rawItems.length < Math.min(10, limit)) {
+    console.warn(`REFRESH_SKIPPED: Only ${rawItems.length} stories fetched. Leaving data/edition.json unchanged.`);
     process.exit(0);
   }
+
+  // Extract real article lead paragraphs in parallel (concurrency 5)
+  const items = await runWithConcurrency(rawItems, 5, async (item) => {
+    const articleSentences = await fetchArticleLeadSentences(item.url, item.rssText, item.headline);
+    return { ...item, articleSentences };
+  });
+
+  const withArticleText = items.filter((i) => i.articleSentences.length >= 2).length;
+  console.log(`SUMMARIES_EXTRACTED: multi_sentence=${withArticleText}/${items.length}`);
 
   const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
   let mode = 'zero-key';
@@ -708,7 +956,7 @@ async function main() {
 
   const stories = items.map((item) => {
     const enriched = enrichedById.get(item.id);
-    const categoryKey = VALID_CATEGORIES.includes(enriched?.categoryKey) ? enriched.categoryKey : 'india';
+    const categoryKey = VALID_CATEGORIES.includes(enriched?.categoryKey) ? enriched.categoryKey : item.categoryKey;
     const fallbackImage = pickLocalImage(categoryKey, catCounts);
 
     const enClean = {
@@ -766,6 +1014,11 @@ async function main() {
     console.log(`REFRESH_OK: mode=${mode}, stories=${stories.length}, edition=${meta.editionId} (dry-run)`);
     console.log('--- SAMPLE STORY 1 ---');
     console.log(JSON.stringify(stories[0], null, 2));
+    if (stories[1]) {
+      console.log('--- SAMPLE STORY 2 (script preview) ---');
+      console.log('EN:', stories[1].en.script);
+      console.log('HI:', stories[1].hi.script);
+    }
     return;
   }
 

@@ -432,5 +432,12 @@ describe('HTTP Server Integration & Security', () => {
 
     const ttsPy = await fs.readFile(path.join(ROOT, 'scripts', 'generate-female-audio.py'), 'utf8');
     assert.ok(ttsPy.includes('def sanitize_for_tts('), 'generate-female-audio.py missing sanitize_for_tts');
+
+    const refreshJs = await fs.readFile(path.join(ROOT, 'scripts', 'refresh-daily-edition.mjs'), 'utf8');
+    assert.ok(refreshJs.includes('livemint.com/rss/'), 'refresh script should use Livemint direct RSS');
+    assert.ok(refreshJs.includes('feeds.feedburner.com/ndtv'), 'refresh script should use NDTV direct RSS');
+    assert.ok(refreshJs.includes('feeds.bbci.co.uk/news/'), 'refresh script should use BBC direct RSS');
+    assert.equal(refreshJs.includes('Reported by ${item.sourceName}'), false, 'must not inject Reported by filler');
+    assert.equal(refreshJs.includes('In related coverage,'), false, 'must not inject In related coverage filler');
   });
 });
