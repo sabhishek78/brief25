@@ -826,11 +826,22 @@ function trimSpokenLine(raw = '', maxChars = 165) {
   return line;
 }
 
+function isBrokenDateSentence(line = '') {
+  return /\b(?:is|are|was|were|be|set|fixed|scheduled|effective|deadline|ends?|begins?|starts?|closes?|opens?)\s*[.!?]?$/i.test(line.trim());
+}
+
 function buildEnglishCopy(item) {
   const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
   const sents = Array.isArray(item.articleSentences) ? item.articleSentences : [];
 
-  const firstLine = sents[0] ? trimSpokenLine(sents[0], 165) : '';
+  let firstLine = '';
+  for (const cand of sents) {
+    const trimmed = trimSpokenLine(cand, 165);
+    if (trimmed && trimmed.length >= 28 && !isBrokenDateSentence(trimmed)) {
+      firstLine = trimmed;
+      break;
+    }
+  }
   const summary = firstLine || `${cleanHead}.`;
 
   // Snappy audio brief: headline + 1 crisp conversational summary sentence
