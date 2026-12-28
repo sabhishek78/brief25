@@ -268,7 +268,7 @@ function classifyCategory(title = '', extra = '') {
 
 function estimateDurationSec(script = '') {
   const words = String(script).trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(16, Math.min(48, Math.round(words / 2.35)));
+  return Math.max(8, Math.min(24, Math.round(words / 2.35)));
 }
 
 function pickLocalImage(categoryKey, catCounts) {
@@ -573,27 +573,12 @@ function buildEnglishCopy(item) {
   const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
   const sents = Array.isArray(item.articleSentences) ? item.articleSentences : [];
 
-  const summaryParts = [];
-  for (const s of sents) {
-    if (summaryParts.join(' ').length + s.length > 220 && summaryParts.length > 0) break;
-    summaryParts.push(s);
-    if (summaryParts.length >= 2) break;
-  }
-  const summary = summaryParts.length > 0
-    ? summaryParts.join(' ')
-    : `${cleanHead}.`;
+  const firstLine = sents[0] ? cleanSpokenScript(sents[0], 'en') : '';
+  const summary = firstLine || `${cleanHead}.`;
 
-  // Spoken radio brief: headline, then 2-3 concise factual sentences from the article itself
-  const bodyParts = [];
-  let totalChars = cleanHead.length;
-  for (const s of sents) {
-    if (bodyParts.length >= 3) break;
-    if (bodyParts.length >= 2 && totalChars + s.length > 430) break;
-    bodyParts.push(s);
-    totalChars += s.length;
-  }
+  // Snappy audio brief: headline + 1 crisp summary sentence (~10-15s per story)
   const script = cleanSpokenScript(
-    bodyParts.length > 0 ? `${cleanHead}. ${bodyParts.join(' ')}` : `${cleanHead}.`,
+    firstLine ? `${cleanHead}. ${firstLine}` : `${cleanHead}.`,
     'en'
   );
 
@@ -819,9 +804,9 @@ Convert the following news items into natural English and Devanagari Hindi audio
 
 Strict rules:
 - Stay strictly factual to each headline and articleSummary. Do NOT invent numbers, quotes, dates, or outcomes.
-- Start "script" with the headline, then briefly summarize the article's key facts in 2-3 natural spoken sentences (45-70 words total).
-- Do NOT say "Reported by", "According to [outlet]", or read subheadings/source names/URLs/vertical bars aloud.
-- "summary": 1-2 crisp factual lines (18-32 words), also without "Reported by".
+- "summary": 1 short factual sentence (12-20 words), without "Reported by".
+- "script": strictly the headline followed by that 1 short summary sentence (22-35 words total).
+- Do NOT say "Reported by", "According to [outlet]", or read source names/URLs/vertical bars aloud.
 - "bullets": array of exactly 3 concise factual takeaway strings.
 - "categoryKey" must be one of: ${VALID_CATEGORIES.join(', ')}.
 - "hi" must be written in clean, natural Devanagari Hindi (not transliterated Hinglish).
