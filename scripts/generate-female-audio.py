@@ -70,11 +70,11 @@ async def synthesize_one(
     text: str,
     out_path: Path,
     force: bool,
-) -> tuple[int, str, str, int, bool]:
-    """Return (story_id, lang, audio_url, size_bytes, skipped)."""
+) -> tuple[int, str, str, int, bool, list[list] | None]:
+    """Return (story_id, lang, audio_url, size_bytes, skipped, word_timings)."""
     audio_url = f"/audio/{out_path.name}"
     if not force and out_path.exists() and out_path.stat().st_size > MIN_VALID_BYTES:
-        return (story_id, lang, audio_url, out_path.stat().st_size, True)
+        return (story_id, lang, audio_url, out_path.stat().st_size, True, None)
 
     voice = VOICES[lang]
     tmp_path = out_path.with_suffix(".mp3.tmp")
@@ -83,13 +83,30 @@ async def synthesize_one(
         for attempt in range(1, 5):
             try:
                 spoken_text = sanitize_for_tts(text, lang) or text.strip()
-                communicate = edge_tts.Communicate(text=spoken_text, voice=voice)
-                await communicate.save(str(tmp_path))
+                communicate = edge_tts.Communicate(
+                    text=spoken_text,
+                    voice=voice,
+                    boundary="WordBoundary",
+                )
+                word_timings: list[list] = []
+                with tmp_path.open("wb") as fh:
+                    async for chunk in communicate.stream():
+                        ctype = chunk.get("type")
+                        if ctype == "audio":
+                            fh.write(chunk["data"])
+                        elif ctype == "WordBoundary":
+                            offset = chunk.get("offset", 0)
+                            duration = chunk.get("duration", 0)
+                            wtext = str(chunk.get("text", "")).strip()
+                            if wtext:
+                                start_ms = round(offset / 10000)
+                                end_ms = round((offset + duration) / 10000)
+                                word_timings.append([start_ms, end_ms, wtext])
                 size = tmp_path.stat().st_size if tmp_path.exists() else 0
                 if size <= MIN_VALID_BYTES:
                     raise RuntimeError(f"Generated MP3 too small ({size} bytes)")
                 tmp_path.replace(out_path)
-                return (story_id, lang, audio_url, size, False)
+                return (story_id, lang, audio_url, size, False, word_timings)
             except Exception as exc:
                 last_err = exc
                 if tmp_path.exists():
@@ -129,18 +146,24 @@ async def main() -> None:
     results = await asyncio.gather(*tasks)
 
     url_map: dict[tuple[int, str], str] = {}
+    timings_map: dict[tuple[int, str], list[list]] = {}
     generated = 0
     skipped = 0
     total_bytes = 0
-    for sid, lang, audio_url, size, was_skipped in sorted(results):
+    total_words = 0
+    for sid, lang, audio_url, size, was_skipped, word_timings in sorted(results):
         url_map[(sid, lang)] = audio_url
+        if word_timings:
+            timings_map[(sid, lang)] = word_timings
+            total_words += len(word_timings)
         total_bytes += size
         if was_skipped:
             skipped += 1
         else:
             generated += 1
         status = "SKIP" if was_skipped else "OK"
-        print(f"  [{status}] story-{sid:02d}-{lang}.mp3 ({size / 1024:.1f} KB)")
+        wcount = len(word_timings) if word_timings else 0
+        print(f"  [{status}] story-{sid:02d}-{lang}.mp3 ({size / 1024:.1f} KB, {wcount} words)")
 
     for story in edition.get("stories", []):
         sid = int(story["id"])
@@ -148,13 +171,15 @@ async def main() -> None:
             key = (sid, lang)
             if key in url_map and isinstance(story.get(lang), dict):
                 story[lang]["audioUrl"] = url_map[key]
+                if key in timings_map:
+                    story[lang]["wordTimings"] = timings_map[key]
 
     serialized = json.dumps(edition, ensure_ascii=False, indent=2) + "\n"
     EDITION_PATH.write_text(serialized, encoding="utf-8")
     if args.no_curated:
         print(
             f"DONE: generated={generated}, skipped={skipped}, total={len(results)}, "
-            f"size={total_bytes / (1024 * 1024):.2f} MB"
+            f"size={total_bytes / (1024 * 1024):.2f} MB, words={total_words}"
         )
         print(f"Updated {EDITION_PATH} (curated backup untouched)")
         return
@@ -163,7 +188,7 @@ async def main() -> None:
 
     print(
         f"DONE: generated={generated}, skipped={skipped}, total={len(results)}, "
-        f"size={total_bytes / (1024 * 1024):.2f} MB"
+        f"size={total_bytes / (1024 * 1024):.2f} MB, words={total_words}"
     )
     print(f"Updated {EDITION_PATH} and {CURATED_PATH}")
 

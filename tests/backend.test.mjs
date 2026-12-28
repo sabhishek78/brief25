@@ -230,7 +230,7 @@ describe('HTTP Server Integration & Security', () => {
       ['/styles.css', /text\/css/i, '.slide-photo'],
       ['/app.js', /javascript/i, 'MALE_VOICE_RE'],
       ['/manifest.json', /application\/json/i, 'Brief25'],
-      ['/sw.js', /javascript/i, 'brief25-shell-v9'],
+      ['/sw.js', /javascript/i, 'brief25-shell-v10'],
       ['/studio', /text\/html/i, 'Brief25 Studio'],
       ['/privacy.html', /text\/html/i, 'Brief25 Privacy Policy']
     ];
@@ -439,5 +439,10 @@ describe('HTTP Server Integration & Security', () => {
     assert.ok(refreshJs.includes('feeds.bbci.co.uk/news/'), 'refresh script should use BBC direct RSS');
     assert.equal(refreshJs.includes('Reported by ${item.sourceName}'), false, 'must not inject Reported by filler');
     assert.equal(refreshJs.includes('In related coverage,'), false, 'must not inject In related coverage filler');
+
+    assert.equal(html.includes('id="liveCaptionBar"'), false, 'duplicate liveCaptionBar must be removed');
+    assert.ok(appJs.includes('function renderWordTokens('), 'app.js missing renderWordTokens');
+    assert.ok(appJs.includes('function buildWordTimeline('), 'app.js missing buildWordTimeline');
+    assert.ok(ttsPy.includes('boundary="WordBoundary"'), 'generate-female-audio.py must request WordBoundary timestamps');
   });
 });

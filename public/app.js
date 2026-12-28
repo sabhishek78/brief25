@@ -188,6 +188,10 @@ const state = {
   speechSessionId: 0,
   activeSentenceIndex: -1,
   currentSentences: [],
+  wordNodes: [],
+  wordTimeline: null,
+  activeWordIndex: -1,
+  wordRafId: null,
   storyProgress: 0,
   audioEl: null,
   fallbackTimer: null,
@@ -228,7 +232,6 @@ const el = {
   durationBadge: document.getElementById('durationBadge'),
   storyHeadline: document.getElementById('storyHeadline'),
   storySummary: document.getElementById('storySummary'),
-  liveCaptionBar: document.getElementById('liveCaptionBar'),
   transcriptBox: document.getElementById('transcriptBox'),
   keyPointsBtn: document.getElementById('keyPointsBtn'),
   ccToggleBtn: document.getElementById('ccToggleBtn'),
@@ -784,18 +787,172 @@ function updateActiveProgressFill() {
   }
 }
 
+function normalizeWordToken(str = '') {
+  return String(str)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+function renderWordTokens(container, text, startIndex = 0) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const frag = document.createDocumentFragment();
+  const nodes = [];
+  words.forEach((word, i) => {
+    if (i > 0) frag.appendChild(document.createTextNode(' '));
+    const span = document.createElement('span');
+    span.className = 'word-token';
+    span.dataset.widx = String(startIndex + i);
+    span.textContent = word;
+    frag.appendChild(span);
+    nodes.push(span);
+  });
+  container.textContent = '';
+  container.appendChild(frag);
+  return nodes;
+}
+
+function buildWordTimeline(wordNodes, wordTimings) {
+  if (!Array.isArray(wordTimings) || wordTimings.length === 0 || wordNodes.length === 0) {
+    return null;
+  }
+
+  const timeline = new Array(wordNodes.length).fill(null);
+  let cursor = 0;
+
+  for (const entry of wordTimings) {
+    const [startMs, endMs, rawWord] = entry || [];
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) continue;
+    const normT = normalizeWordToken(rawWord);
+    if (!normT) continue;
+
+    let matchedIdx = -1;
+    const maxLook = Math.min(wordNodes.length, cursor + 4);
+    for (let i = cursor; i < maxLook; i += 1) {
+      const normD = normalizeWordToken(wordNodes[i].textContent);
+      if (!normD) continue;
+      if (normD === normT || normD.includes(normT) || normT.includes(normD)) {
+        matchedIdx = i;
+        break;
+      }
+    }
+
+    if (matchedIdx >= 0) {
+      if (!timeline[matchedIdx]) {
+        timeline[matchedIdx] = { startMs, endMs };
+      } else {
+        timeline[matchedIdx].endMs = Math.max(timeline[matchedIdx].endMs, endMs);
+      }
+      cursor = matchedIdx;
+    } else if (cursor < wordNodes.length && timeline[cursor]) {
+      timeline[cursor].endMs = Math.max(timeline[cursor].endMs, endMs);
+    }
+  }
+
+  // Ensure every token has a valid monotonic timestamp range via smooth interpolation
+  const validIndices = [];
+  for (let i = 0; i < timeline.length; i += 1) {
+    if (timeline[i]) validIndices.push(i);
+  }
+  if (validIndices.length < Math.max(2, Math.floor(wordNodes.length * 0.25))) {
+    return null;
+  }
+
+  const firstValid = validIndices[0];
+  for (let i = 0; i < firstValid; i += 1) {
+    timeline[i] = { startMs: 0, endMs: timeline[firstValid].startMs };
+  }
+  for (let v = 0; v < validIndices.length - 1; v += 1) {
+    const a = validIndices[v];
+    const b = validIndices[v + 1];
+    const gap = b - a;
+    if (gap > 1) {
+      const span = Math.max(0, timeline[b].startMs - timeline[a].endMs);
+      for (let i = a + 1; i < b; i += 1) {
+        const frac0 = (i - a - 1) / (gap - 1);
+        const frac1 = (i - a) / (gap - 1);
+        timeline[i] = {
+          startMs: timeline[a].endMs + span * frac0,
+          endMs: timeline[a].endMs + span * frac1
+        };
+      }
+    }
+  }
+  const lastValid = validIndices[validIndices.length - 1];
+  for (let i = lastValid + 1; i < timeline.length; i += 1) {
+    timeline[i] = {
+      startMs: timeline[lastValid].endMs,
+      endMs: timeline[lastValid].endMs + 250
+    };
+  }
+  return timeline;
+}
+
+function findProportionalWordIndex(ratio) {
+  const nodes = state.wordNodes;
+  if (!nodes.length) return -1;
+  const clamped = Math.max(0, Math.min(0.9999, ratio));
+  const weights = nodes.map((n) => Math.max(1, (n.textContent || '').length + 1));
+  const total = weights.reduce((a, b) => a + b, 0);
+  const target = clamped * total;
+  let acc = 0;
+  for (let i = 0; i < nodes.length; i += 1) {
+    acc += weights[i];
+    if (target < acc) return i;
+  }
+  return nodes.length - 1;
+}
+
+function setActiveWord(idx) {
+  const nodes = state.wordNodes;
+  const shouldDim = state.isPlaying && idx >= 0 && nodes.length > 0;
+  el.slideCard.classList.toggle('is-playing-words', shouldDim);
+
+  if (idx === state.activeWordIndex && shouldDim) return;
+  state.activeWordIndex = idx;
+
+  for (let i = 0; i < nodes.length; i += 1) {
+    nodes[i].classList.toggle('is-spoken', idx >= 0 && i < idx);
+    nodes[i].classList.toggle('is-active-word', idx >= 0 && i === idx);
+  }
+}
+
+function stopWordSyncLoop() {
+  if (state.wordRafId !== null) {
+    cancelAnimationFrame(state.wordRafId);
+    state.wordRafId = null;
+  }
+}
+
+function startWordSyncLoop(sessionId) {
+  stopWordSyncLoop();
+  const tick = () => {
+    if (sessionId !== state.speechSessionId || !state.isPlaying || !state.audioEl) {
+      state.wordRafId = null;
+      return;
+    }
+    const audio = state.audioEl;
+    const timeline = state.wordTimeline;
+    if (timeline && timeline.length > 0) {
+      const ms = audio.currentTime * 1000;
+      let idx = 0;
+      for (let i = 0; i < timeline.length; i += 1) {
+        if (ms >= timeline[i].startMs) idx = i;
+        else break;
+      }
+      setActiveWord(idx);
+    } else if (audio.duration > 0) {
+      setActiveWord(findProportionalWordIndex(audio.currentTime / audio.duration));
+    }
+    state.wordRafId = requestAnimationFrame(tick);
+  };
+  state.wordRafId = requestAnimationFrame(tick);
+}
+
 function syncCaptionVisibility() {
   const showFull = Boolean(state.prefs.showTranscript);
   el.transcriptBox.hidden = !showFull;
   el.ccToggleBtn.classList.toggle('is-on', showFull);
   el.ccToggleBtn.setAttribute('aria-pressed', String(showFull));
-
-  const currentSentence = state.currentSentences[state.activeSentenceIndex] || '';
-  const showLiveBar = !showFull && state.isPlaying && Boolean(currentSentence);
-  el.liveCaptionBar.hidden = !showLiveBar;
-  if (showLiveBar) {
-    el.liveCaptionBar.textContent = currentSentence;
-  }
 }
 
 function renderTranscript() {
@@ -1045,8 +1202,22 @@ function renderSlide({ animate = true } = {}) {
   el.categoryBadge.textContent = story.category[lang] || story.category.en;
   el.publishedAgo.textContent = story.publishedAgo[lang] || story.publishedAgo.en;
   el.durationBadge.textContent = `~${story.durationSec}s`;
-  el.storyHeadline.textContent = copy.headline;
-  el.storySummary.textContent = copy.summary;
+  el.storyHeadline.textContent = '';
+  const headNodes = renderWordTokens(el.storyHeadline, copy.headline || '', 0);
+  const normHead = normalizeWordToken(copy.headline || '');
+  const normSum = normalizeWordToken(copy.summary || '');
+  const showSummary = Boolean(copy.summary && normSum && normSum !== normHead);
+  let sumNodes = [];
+  if (showSummary) {
+    el.storySummary.hidden = false;
+    sumNodes = renderWordTokens(el.storySummary, copy.summary, headNodes.length);
+  } else {
+    el.storySummary.textContent = '';
+    el.storySummary.hidden = true;
+  }
+  state.wordNodes = [...headNodes, ...sumNodes];
+  state.wordTimeline = buildWordTimeline(state.wordNodes, copy.wordTimings);
+  setActiveWord(-1);
   el.sourceName.textContent = story.source?.name || 'Source';
   el.sourceLink.href = story.source?.url || '#';
 
@@ -1137,12 +1308,14 @@ async function syncWakeLock() {
 // =========================================================
 function stopSpeechAndTimers() {
   state.speechSessionId += 1;
+  stopWordSyncLoop();
   clearInterval(state.fallbackTimer);
   clearInterval(state.progressTimer);
   clearTimeout(state.startWatchdog);
   state.fallbackTimer = null;
   state.progressTimer = null;
   state.startWatchdog = null;
+  setActiveWord(-1);
 
   if (state.audioEl) {
     try {
@@ -1180,8 +1353,15 @@ function playRecordedAudio(sessionId, story, audioUrl) {
     }
   });
 
+  audio.addEventListener('playing', () => {
+    if (sessionId !== state.speechSessionId || !state.isPlaying) return;
+    startWordSyncLoop(sessionId);
+  });
+
   audio.addEventListener('ended', () => {
     if (sessionId !== state.speechSessionId) return;
+    stopWordSyncLoop();
+    setActiveWord(-1);
     state.audioEl = null;
     handleStoryComplete(sessionId);
   });
@@ -1230,6 +1410,7 @@ function runFallbackTimer(sessionId, story) {
     state.storyProgress = ratio;
     const sentIdx = Math.min(sentences.length - 1, Math.floor(ratio * sentences.length));
     if (sentIdx !== state.activeSentenceIndex) highlightSentence(sentIdx);
+    setActiveWord(findProportionalWordIndex(ratio));
     updateActiveProgressFill();
     renderDock();
 
@@ -1336,6 +1517,16 @@ function speakViaSpeechSynthesis(sessionId, story) {
       if (sessionId !== state.speechSessionId) return;
       anyBoundaryStarted = true;
       clearTimeout(state.startWatchdog);
+      setActiveWord(findProportionalWordIndex(index / Math.max(1, sentences.length)));
+    };
+
+    utter.onboundary = (evt) => {
+      if (sessionId !== state.speechSessionId || !state.isPlaying) return;
+      if (evt.name === 'word') {
+        const sentFrac = Math.min(1, (evt.charIndex || 0) / Math.max(1, sentence.length));
+        const overall = (index + sentFrac) / Math.max(1, sentences.length);
+        setActiveWord(findProportionalWordIndex(overall));
+      }
     };
 
     utter.onend = () => {
