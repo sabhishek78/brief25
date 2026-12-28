@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -37,6 +38,30 @@ VOICES = {
 
 MIN_VALID_BYTES = 10 * 1024  # 10 KB
 
+MEDIA_TAG_RE = re.compile(r"[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]", re.IGNORECASE)
+URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+BAR_RE = re.compile(r"\s*[|¦│]+\s*")
+NOISE_SYMBOL_RE = re.compile(r"[•▪▸►↗*_~^#]+")
+MULTI_PUNCT_RE = re.compile(r"([,;:.])\s*[,;:.]+")
+MULTI_SPACE_RE = re.compile(r"\s{2,}")
+
+
+def sanitize_for_tts(text: str, lang: str) -> str:
+    """Clean symbols and RSS noise so TTS never reads 'vertical bar', URLs, or media tags."""
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        return ""
+    cleaned = URL_RE.sub("", cleaned)
+    cleaned = MEDIA_TAG_RE.sub("", cleaned)
+    cleaned = BAR_RE.sub(", ", cleaned)
+    cleaned = NOISE_SYMBOL_RE.sub(" ", cleaned)
+    conj = " और " if lang == "hi" else " and "
+    cleaned = cleaned.replace("&", conj)
+    cleaned = MULTI_PUNCT_RE.sub(r"\1 ", cleaned)
+    cleaned = re.sub(r"\s+([,.!?।;:])", r"\1", cleaned)
+    cleaned = MULTI_SPACE_RE.sub(" ", cleaned).strip(" ,;-")
+    return cleaned
+
 
 async def synthesize_one(
     sem: asyncio.Semaphore,
@@ -57,7 +82,8 @@ async def synthesize_one(
         last_err: Exception | None = None
         for attempt in range(1, 5):
             try:
-                communicate = edge_tts.Communicate(text=text.strip(), voice=voice)
+                spoken_text = sanitize_for_tts(text, lang) or text.strip()
+                communicate = edge_tts.Communicate(text=spoken_text, voice=voice)
                 await communicate.save(str(tmp_path))
                 size = tmp_path.stat().st_size if tmp_path.exists() else 0
                 if size <= MIN_VALID_BYTES:

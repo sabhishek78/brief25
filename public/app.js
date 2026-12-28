@@ -133,6 +133,8 @@ const defaultPrefs = {
   autoAdvance: true,
   wakeLockEnabled: false,
   showTranscript: false,
+  volume: 1.0,
+  muted: false,
   enVoiceURI: '',
   hiVoiceURI: '',
   playedIds: [],
@@ -144,9 +146,12 @@ function loadPrefs() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...defaultPrefs };
     const parsed = JSON.parse(raw);
+    const vol = Number(parsed.volume);
     return {
       ...defaultPrefs,
       ...parsed,
+      volume: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 1.0,
+      muted: Boolean(parsed.muted),
       playedIds: Array.isArray(parsed.playedIds) ? parsed.playedIds : [],
       savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds : []
     };
@@ -252,6 +257,12 @@ const el = {
   pauseIcon: document.getElementById('pauseIcon'),
   nextBtn: document.getElementById('nextBtn'),
   rateBtn: document.getElementById('rateBtn'),
+  muteBtn: document.getElementById('muteBtn'),
+  volOnIcon: document.getElementById('volOnIcon'),
+  volMuteIcon: document.getElementById('volMuteIcon'),
+  volumeSlider: document.getElementById('volumeSlider'),
+  settingsVolumeSlider: document.getElementById('settingsVolumeSlider'),
+  settingsVolumeVal: document.getElementById('settingsVolumeVal'),
   ambientBtn: document.getElementById('ambientBtn'),
   autoAdvanceBtn: document.getElementById('autoAdvanceBtn'),
   overlayBackdrop: document.getElementById('overlayBackdrop'),
@@ -288,6 +299,55 @@ function pad2(n) {
 function formatClock(sec) {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
+}
+
+function setHidden(node, hidden) {
+  if (!node) return;
+  const shouldHide = Boolean(hidden);
+  node.toggleAttribute('hidden', shouldHide);
+  node.classList.toggle('svg-hidden', shouldHide);
+}
+
+function getEffectiveVolume() {
+  if (state.prefs.muted) return 0;
+  const v = Number(state.prefs.volume);
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
+}
+
+function sanitizeForSpeech(text, lang = state.prefs.lang) {
+  const cleaned = String(text || '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi, '')
+    .replace(/\s*[|¦│]+\s*/g, ', ')
+    .replace(/[•▪▸►↗*_~^#]+/g, ' ')
+    .replace(/&/g, lang === 'hi' ? ' और ' : ' and ')
+    .replace(/([,;:.])\s*[,;:.]+/g, '$1 ')
+    .replace(/\s+([,.!?।;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,;-]+|[\s,;-]+$/g, '');
+  return cleaned;
+}
+
+function applyVolume() {
+  const eff = getEffectiveVolume();
+  const isMuted = eff === 0;
+  const sliderVal = String(state.prefs.muted ? 0 : eff);
+
+  if (state.audioEl) {
+    state.audioEl.volume = eff;
+    state.audioEl.muted = isMuted;
+  }
+  if (el.volumeSlider) el.volumeSlider.value = sliderVal;
+  if (el.settingsVolumeSlider) el.settingsVolumeSlider.value = sliderVal;
+  if (el.settingsVolumeVal) el.settingsVolumeVal.textContent = `${Math.round(eff * 100)}%`;
+  if (el.muteBtn) {
+    el.muteBtn.classList.toggle('is-muted', isMuted);
+    el.muteBtn.setAttribute('aria-pressed', String(isMuted));
+    el.muteBtn.setAttribute('aria-label', isMuted ? 'Unmute audio' : 'Mute audio');
+  }
+  setHidden(el.volOnIcon, isMuted);
+  setHidden(el.volMuteIcon, !isMuted);
+  updateAmbientDucking();
 }
 
 function splitSentences(text) {
@@ -515,8 +575,9 @@ function stopAmbientBed() {
 function updateAmbientDucking() {
   if (!state.audioCtx || !state.ambientGain) return;
   const now = state.audioCtx.currentTime;
-  const target = state.prefs.ambientEnabled
-    ? (state.isPlaying ? 0.018 : 0.042)
+  const vol = getEffectiveVolume();
+  const target = state.prefs.ambientEnabled && vol > 0
+    ? (state.isPlaying ? 0.018 * vol : 0.042 * vol)
     : 0.0001;
   state.ambientGain.gain.cancelScheduledValues(now);
   state.ambientGain.gain.setTargetAtTime(target, now, 0.35);
@@ -524,6 +585,8 @@ function updateAmbientDucking() {
 
 function playTransitionChime() {
   if (!state.prefs.chimeEnabled) return;
+  const vol = getEffectiveVolume();
+  if (vol <= 0) return;
   const ctx = ensureAudioCtx();
   if (!ctx) return;
 
@@ -535,7 +598,7 @@ function playTransitionChime() {
     osc.type = 'sine';
     osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.0001, now + idx * 0.085);
-    gain.gain.exponentialRampToValueAtTime(0.045, now + idx * 0.085 + 0.025);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.045 * vol), now + idx * 0.085 + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.36);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -920,10 +983,12 @@ function renderDock() {
   }
   syncCaptionVisibility();
 
-  el.playIcon.hidden = state.isPlaying;
-  el.pauseIcon.hidden = !state.isPlaying;
+  setHidden(el.playIcon, state.isPlaying);
+  setHidden(el.pauseIcon, !state.isPlaying);
+  el.playPauseBtn.setAttribute('aria-label', state.isPlaying ? 'Pause briefing' : 'Play briefing');
   el.speakingIndicator.hidden = !state.isPlaying;
   el.tapPlayOverlay.classList.toggle('is-hidden', state.isPlaying || state.hasStartedOnce);
+  applyVolume();
 
   el.rateBtn.textContent = `${Number.isInteger(state.prefs.rate) ? state.prefs.rate.toFixed(1) : state.prefs.rate}x`;
   el.ambientBtn.classList.toggle('is-on', state.prefs.ambientEnabled);
@@ -1098,6 +1163,8 @@ function playRecordedAudio(sessionId, story, audioUrl) {
   const resolvedUrl = resolveAssetUrl(audioUrl);
   const audio = new Audio(`${resolvedUrl}?v=${Date.now()}`);
   audio.playbackRate = state.prefs.rate;
+  audio.volume = getEffectiveVolume();
+  audio.muted = Boolean(state.prefs.muted);
   audio.preload = 'auto';
   state.audioEl = audio;
 
@@ -1258,10 +1325,11 @@ function speakViaSpeechSynthesis(sessionId, story) {
     updateActiveProgressFill();
     renderDock();
 
-    const utter = new SpeechSynthesisUtterance(sentence);
+    const utter = new SpeechSynthesisUtterance(sanitizeForSpeech(sentence, lang) || sentence);
     utter.lang = voice?.lang || (lang === 'hi' ? 'hi-IN' : 'en-IN');
     if (voice) utter.voice = voice;
     utter.rate = state.prefs.rate;
+    utter.volume = getEffectiveVolume();
     utter.pitch = 1.0;
 
     utter.onstart = () => {
@@ -1552,6 +1620,28 @@ function bindEvents() {
     if (state.isPlaying) speakCurrentStory();
   });
 
+  const handleVolumeInput = (e) => {
+    const val = Math.max(0, Math.min(1, Number(e.target.value)));
+    state.prefs.volume = Number.isFinite(val) ? val : 1.0;
+    state.prefs.muted = state.prefs.volume === 0;
+    savePrefs();
+    applyVolume();
+  };
+  if (el.volumeSlider) el.volumeSlider.addEventListener('input', handleVolumeInput);
+  if (el.settingsVolumeSlider) el.settingsVolumeSlider.addEventListener('input', handleVolumeInput);
+  if (el.muteBtn) {
+    el.muteBtn.addEventListener('click', () => {
+      if (state.prefs.muted || state.prefs.volume === 0) {
+        state.prefs.muted = false;
+        if (state.prefs.volume === 0) state.prefs.volume = 0.8;
+      } else {
+        state.prefs.muted = true;
+      }
+      savePrefs();
+      applyVolume();
+    });
+  }
+
   el.ambientBtn.addEventListener('click', () => {
     state.prefs.ambientEnabled = !state.prefs.ambientEnabled;
     savePrefs();
@@ -1728,6 +1818,7 @@ function init() {
     window.speechSynthesis.onvoiceschanged = loadSystemVoices;
   }
   applyUiLanguage();
+  applyVolume();
   loadEdition({ live: false });
 
   if ('serviceWorker' in navigator) {

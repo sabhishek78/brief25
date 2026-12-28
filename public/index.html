@@ -219,6 +219,21 @@
         </div>
 
         <div class="dock-right">
+          <div class="volume-control" title="Volume">
+            <button id="muteBtn" class="icon-btn-mini" type="button" title="Mute / Unmute" aria-label="Mute audio" aria-pressed="false">
+              <svg id="volOnIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="volMuteIcon" class="svg-hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Audio volume" />
+          </div>
           <button id="rateBtn" class="chip-btn" type="button" title="Playback speed">1.0x</button>
           <button id="ambientBtn" class="chip-btn" type="button" title="Background music (M)" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -296,6 +311,14 @@
       </label>
 
       <div id="voiceWarning" class="inline-note" hidden></div>
+
+      <label class="field">
+        <span class="field-label-row">
+          <span class="field-label">Volume</span>
+          <span id="settingsVolumeVal" class="meta-muted">100%</span>
+        </span>
+        <input id="settingsVolumeSlider" class="settings-volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Audio volume" />
+      </label>
 
       <label class="toggle-row">
         <div>

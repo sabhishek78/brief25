@@ -23,7 +23,8 @@
   box-sizing: border-box;
 }
 
-[hidden] {
+[hidden],
+.svg-hidden {
   display: none !important;
 }
 
@@ -837,6 +838,61 @@ html[lang="hi"] .story-headline {
   gap: 6px;
 }
 
+.volume-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(9, 13, 22, 0.72);
+}
+
+.icon-btn-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-soft);
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.icon-btn-mini:hover {
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.16);
+}
+.icon-btn-mini.is-muted {
+  color: #FCA5A5;
+}
+
+.volume-slider,
+.settings-volume-slider {
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.volume-slider {
+  width: 68px;
+  height: 4px;
+  margin: 0;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-volume-slider {
+  width: 100%;
+  margin: 4px 0 2px;
+}
+
 .chip-btn {
   display: inline-flex;
   align-items: center;
@@ -1177,6 +1233,9 @@ html[lang="hi"] .story-headline {
   .dock-right {
     gap: 5px;
   }
+  .volume-slider {
+    width: 48px;
+  }
   .chip-btn {
     padding: 5px 8px;
     font-size: 0.71rem;
@@ -1184,7 +1243,11 @@ html[lang="hi"] .story-headline {
 }
 
 @media (max-width: 430px) {
+  .volume-slider,
   #ambientBtn span {
     display: none;
+  }
+  .volume-control {
+    padding: 3px 5px;
   }
 }

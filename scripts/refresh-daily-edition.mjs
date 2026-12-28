@@ -159,19 +159,50 @@ function extractRssImage(block) {
   return '';
 }
 
+const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live)\s*$/i;
+const MEDIA_TAG_RE = /[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi;
+
+function cleanHeadlineText(raw = '') {
+  let text = String(raw || '').trim();
+  if (!text) return '';
+  text = text.replace(MEDIA_TAG_RE, ' ');
+  for (let i = 0; i < 2; i += 1) {
+    text = text.replace(TRAILING_NOISE_RE, '').trim();
+  }
+  text = text
+    .replace(/\s*[|¦│]+\s*/g, ': ')
+    .replace(/\s*:\s*:\s*/g, ': ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s:|,-]+|[\s:|,-]+$/g, '');
+  return text;
+}
+
+function cleanSpokenScript(text = '', lang = 'en') {
+  return String(text || '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(MEDIA_TAG_RE, ' ')
+    .replace(/\s*[|¦│]+\s*/g, ', ')
+    .replace(/[•▪▸►↗*_~^#]+/g, ' ')
+    .replace(/&/g, lang === 'hi' ? ' और ' : ' and ')
+    .replace(/([,;:.])\s*[,;:.]+/g, '$1 ')
+    .replace(/\s+([,.!?।;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,;-]+|[\s,;-]+$/g, '');
+}
+
 function splitHeadlineAndSource(rawTitle, rawSource) {
   const cleaned = stripTags(rawTitle);
   const parts = cleaned.split(' - ');
   if (parts.length > 1) {
     const sourceFromTitle = parts.pop().trim();
-    const headline = parts.join(' - ').trim();
+    const rawHead = parts.join(' - ').trim();
     return {
-      headline: headline || cleaned,
+      headline: cleanHeadlineText(rawHead) || cleanHeadlineText(cleaned),
       sourceName: stripTags(rawSource) || sourceFromTitle || 'Google News India'
     };
   }
   return {
-    headline: cleaned,
+    headline: cleanHeadlineText(cleaned),
     sourceName: stripTags(rawSource) || 'Google News India'
   };
 }
@@ -245,13 +276,13 @@ function extractRelatedItems(rawDescription, headline, sourceName) {
     const liHtml = m[1];
     const anchorMatch = liHtml.match(/<a[^>]*>([\s\S]*?)<\/a>/i);
     const fontMatch = liHtml.match(/<font[^>]*>([\s\S]*?)<\/font>/i);
-    const relHead = anchorMatch ? stripTags(anchorMatch[1]) : stripTags(liHtml);
+    const relHead = cleanHeadlineText(anchorMatch ? stripTags(anchorMatch[1]) : stripTags(liHtml));
     const relSrc = fontMatch ? stripTags(fontMatch[1]) : '';
     const normRel = normalizeHeadlineKey(relHead);
     if (!normRel || normRel === normMain || normRel.includes(normMain) || normMain.includes(normRel)) {
       continue;
     }
-    related.push(relSrc && relSrc !== sourceName ? `${relHead} (${relSrc})` : relHead);
+    related.push(relHead);
     if (related.length >= 2) break;
   }
 
@@ -439,33 +470,38 @@ async function runWithConcurrency(items, concurrency, fn) {
 }
 
 function buildEnglishCopy(item) {
-  const cleanHead = item.headline.replace(/[.!?]+$/, '').trim();
+  const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
   const hasSnippet = Boolean(item.snippet);
-  const related = Array.isArray(item.relatedItems) ? item.relatedItems : [];
+  const related = (Array.isArray(item.relatedItems) ? item.relatedItems : [])
+    .map((r) => cleanHeadlineText(r).replace(/[.!?]+$/, '').trim())
+    .filter(Boolean);
 
   const summary = hasSnippet
     ? item.snippet
     : related.length > 0
-      ? `Latest development reported by ${item.sourceName}. Also tracked: ${related[0].replace(/[.!?]+$/, '')}.`
+      ? `Reported by ${item.sourceName}. Also developing: ${related[0]}.`
       : `Top story reported by ${item.sourceName} in today's India news briefing.`;
 
-  const script = hasSnippet
-    ? `${cleanHead}. ${item.snippet} Reported by ${item.sourceName}.`
-    : related.length > 0
-      ? `${cleanHead}. According to ${item.sourceName}, this is one of today's major developing stories. Related reporting notes: ${related[0].replace(/[.!?]+$/, '')}.`
-      : `${cleanHead}. According to ${item.sourceName}, full coverage is available on this story card.`;
+  const script = cleanSpokenScript(
+    hasSnippet
+      ? `${cleanHead}. ${item.snippet} Reported by ${item.sourceName}.`
+      : related.length > 0
+        ? `${cleanHead}. Reported by ${item.sourceName}. In related coverage, ${related[0]}.`
+        : `${cleanHead}. Reported by ${item.sourceName}.`,
+    'en'
+  );
 
   const bullet2 = hasSnippet
     ? item.snippet
     : related[0]
-      ? `Related: ${related[0].replace(/[.!?]+$/, '')}.`
+      ? `Related: ${related[0]}.`
       : `Published by ${item.sourceName} in today's top headlines.`;
   const bullet3 = related[1]
-    ? `Follow-up: ${related[1].replace(/[.!?]+$/, '')}.`
+    ? `Follow-up: ${related[1]}.`
     : `Read full coverage and updates directly on ${item.sourceName}.`;
 
   const bullets = [`${cleanHead}.`, bullet2, bullet3];
-  return { headline: item.headline, summary, script, bullets };
+  return { headline: cleanHead, summary, script, bullets };
 }
 
 async function enrichZeroKeyItem(item, stats) {
@@ -675,12 +711,25 @@ async function main() {
     const categoryKey = VALID_CATEGORIES.includes(enriched?.categoryKey) ? enriched.categoryKey : 'india';
     const fallbackImage = pickLocalImage(categoryKey, catCounts);
 
+    const enClean = {
+      headline: cleanHeadlineText(enriched.en.headline),
+      summary: cleanSpokenScript(enriched.en.summary, 'en'),
+      script: cleanSpokenScript(enriched.en.script, 'en'),
+      bullets: enriched.en.bullets.map((b) => cleanSpokenScript(b, 'en'))
+    };
+    const hiClean = {
+      headline: cleanHeadlineText(enriched.hi.headline),
+      summary: cleanSpokenScript(enriched.hi.summary, 'hi'),
+      script: cleanSpokenScript(enriched.hi.script, 'hi'),
+      bullets: enriched.hi.bullets.map((b) => cleanSpokenScript(b, 'hi'))
+    };
+
     return {
       id: item.id,
       categoryKey,
       category: CATEGORY_LABELS[categoryKey],
       publishedAgo: formatPublishedAgo(item.pubDate, nowMs),
-      durationSec: estimateDurationSec(enriched.en.script),
+      durationSec: estimateDurationSec(enClean.script),
       source: {
         name: item.sourceName,
         url: item.url
@@ -689,8 +738,8 @@ async function main() {
         motif: MOTIFS[categoryKey],
         palette: PALETTES[categoryKey]
       },
-      en: enriched.en,
-      hi: enriched.hi,
+      en: enClean,
+      hi: hiClean,
       image: item.rssImage || fallbackImage,
       fallbackImage
     };

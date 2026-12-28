@@ -230,7 +230,7 @@ describe('HTTP Server Integration & Security', () => {
       ['/styles.css', /text\/css/i, '.slide-photo'],
       ['/app.js', /javascript/i, 'MALE_VOICE_RE'],
       ['/manifest.json', /application\/json/i, 'Brief25'],
-      ['/sw.js', /javascript/i, 'brief25-shell-v8'],
+      ['/sw.js', /javascript/i, 'brief25-shell-v9'],
       ['/studio', /text\/html/i, 'Brief25 Studio'],
       ['/privacy.html', /text\/html/i, 'Brief25 Privacy Policy']
     ];
@@ -417,5 +417,20 @@ describe('HTTP Server Integration & Security', () => {
     assert.match(wf, /refresh-daily-edition\.mjs/);
     assert.match(wf, /GEMINI_API_KEY:\s*\$\{\{\s*secrets\.GEMINI_API_KEY\s*\}\}/);
     assert.match(wf, /generate-female-audio\.py --force --no-curated --concurrency 3/);
+  });
+
+  test('Web player fixes SVG play/pause toggle, adds volume/mute controls, and sanitizes speech', async () => {
+    const html = await fs.readFile(path.join(ROOT, 'public', 'index.html'), 'utf8');
+    const appJs = await fs.readFile(path.join(ROOT, 'public', 'app.js'), 'utf8');
+    assert.ok(html.includes('id="volumeSlider"'), 'index.html missing volumeSlider');
+    assert.ok(html.includes('id="muteBtn"'), 'index.html missing muteBtn');
+    assert.ok(html.includes('id="settingsVolumeSlider"'), 'index.html missing settingsVolumeSlider');
+    assert.ok(appJs.includes("toggleAttribute('hidden'"), 'app.js must toggle hidden attribute for SVGs');
+    assert.equal(appJs.includes('el.playIcon.hidden ='), false, 'must not assign .hidden on SVGElement');
+    assert.equal(appJs.includes('el.pauseIcon.hidden ='), false, 'must not assign .hidden on SVGElement');
+    assert.ok(appJs.includes('function sanitizeForSpeech('), 'app.js missing sanitizeForSpeech');
+
+    const ttsPy = await fs.readFile(path.join(ROOT, 'scripts', 'generate-female-audio.py'), 'utf8');
+    assert.ok(ttsPy.includes('def sanitize_for_tts('), 'generate-female-audio.py missing sanitize_for_tts');
   });
 });
