@@ -230,7 +230,7 @@ describe('HTTP Server Integration & Security', () => {
       ['/styles.css', /text\/css/i, '.slide-photo'],
       ['/app.js', /javascript/i, 'MALE_VOICE_RE'],
       ['/manifest.json', /application\/json/i, 'Brief25'],
-      ['/sw.js', /javascript/i, 'brief25-shell-v11'],
+      ['/sw.js', /javascript/i, 'brief25-shell-v12'],
       ['/studio', /text\/html/i, 'Brief25 Studio'],
       ['/privacy.html', /text\/html/i, 'Brief25 Privacy Policy']
     ];
@@ -452,5 +452,8 @@ describe('HTTP Server Integration & Security', () => {
     assert.ok(stylesCss.includes('@keyframes kbPanRight'), 'styles.css missing Ken Burns keyframes');
     assert.ok(refreshJs.includes('function polishHeadline('), 'refresh script missing polishHeadline');
     assert.ok(refreshJs.includes('buildStoryImageReel('), 'refresh script missing buildStoryImageReel');
+    assert.ok(refreshJs.includes('function upgradeImageToHd('), 'refresh script missing upgradeImageToHd');
+    assert.ok(refreshJs.includes('function imageCanonicalKey('), 'refresh script missing imageCanonicalKey');
+    assert.ok(appJs.includes('layer.naturalWidth < 760'), 'app.js missing HD naturalWidth guard');
   });
 });

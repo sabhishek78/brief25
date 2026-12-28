@@ -194,10 +194,46 @@ function cleanHeadlineText(raw = '') {
   return polishHeadline(raw);
 }
 
+function upgradeImageToHd(url = '') {
+  let u = String(url || '').trim();
+  if (!/^https?:\/\//i.test(u)) return u;
+
+  // Livemint serves full HD 1600x900 copies when replacing thumbnail dimensions
+  if (/livemint\.com\/lm-img\//i.test(u)) {
+    u = u.replace(/\/\d{2,4}x\d{2,4}\//i, '/1600x900/');
+  }
+  // BBC serves sharp 1024px copies instead of 240px/480px RSS thumbnails
+  if (/ichef\.bbci\.co\.uk\//i.test(u)) {
+    u = u
+      .replace(/\/ace\/standard\/\d+\//i, '/ace/standard/1024/')
+      .replace(/\/news\/\d+\//i, '/news/1024/');
+  }
+  return u;
+}
+
+function imageCanonicalKey(url = '') {
+  const u = String(url || '').trim();
+  if (!u) return '';
+  if (u.startsWith('/images/')) return u;
+  return u
+    .split('?')[0]
+    .replace(/\/\d{2,4}x\d{2,4}\//gi, '/')
+    .replace(/\/ace\/(?:standard|branded_news)\/\d+\//gi, '/ace/')
+    .replace(/\/news\/\d+\//gi, '/news/')
+    .toLowerCase();
+}
+
 function isGoodEditorialImage(url = '') {
   const u = String(url || '').trim();
   if (!/^https?:\/\//i.test(u)) return false;
   if (BAD_IMAGE_RE.test(u)) return false;
+  // Reject bare low-res thumbnails (keep NDTV only when width=1280 param is present)
+  if (/c\.ndtvimg\.com\//i.test(u) && /_625x300_|_300x|_240x/i.test(u) && !/width=1[02]\d\d/i.test(u)) {
+    return false;
+  }
+  if (/\/(?:240|320|382x214|222x125|300x\d+|160x\d+)\//i.test(u)) {
+    return false;
+  }
   return true;
 }
 
@@ -205,10 +241,12 @@ function extractArticleImages(html = '') {
   const found = [];
   const seen = new Set();
   const push = (candidate) => {
-    const clean = decodeHtmlEntities(candidate || '').trim();
-    if (!isGoodEditorialImage(clean) || seen.has(clean)) return;
-    seen.add(clean);
-    found.push(clean);
+    const upgraded = upgradeImageToHd(decodeHtmlEntities(candidate || '').trim());
+    if (!isGoodEditorialImage(upgraded)) return;
+    const key = imageCanonicalKey(upgraded);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    found.push(upgraded);
   };
 
   for (const re of [
@@ -226,7 +264,7 @@ function extractArticleImages(html = '') {
     const src = m[1];
     if (!/\.(?:jpe?g|png|webp)(?:$|\?)/i.test(src)) continue;
     const widthMatch = tag.match(/\bwidth=["']?(\d+)/i);
-    if (widthMatch && Number(widthMatch[1]) > 0 && Number(widthMatch[1]) < 320) continue;
+    if (widthMatch && Number(widthMatch[1]) > 0 && Number(widthMatch[1]) < 600) continue;
     push(src);
     if (found.length >= 3) break;
   }
@@ -237,16 +275,23 @@ function extractArticleImages(html = '') {
 function buildStoryImageReel(primaryUrl, extraUrls, categoryKey, catCounts) {
   const reel = [];
   const seen = new Set();
-  const push = (u) => {
-    if (!u || seen.has(u)) return;
-    seen.add(u);
+  const push = (raw) => {
+    const u = upgradeImageToHd(raw);
+    if (!u) return;
+    const key = imageCanonicalKey(u);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
     reel.push(u);
   };
 
-  if (isGoodEditorialImage(primaryUrl)) push(primaryUrl);
+  if (primaryUrl) {
+    const up = upgradeImageToHd(primaryUrl);
+    if (isGoodEditorialImage(up)) push(up);
+  }
   for (const extra of extraUrls || []) {
     if (reel.length >= 2) break;
-    push(extra);
+    const up = upgradeImageToHd(extra);
+    if (isGoodEditorialImage(up)) push(up);
   }
 
   // Pad cleanly to 3-4 distinct images using category local JPGs + global fallback variety

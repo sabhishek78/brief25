@@ -1169,6 +1169,19 @@ const CATEGORY_BG_REELS = {
 };
 const KB_CLASSES = ['kb-zoom-in', 'kb-pan-right', 'kb-zoom-out', 'kb-pan-left'];
 
+function upgradeImageUrl(raw = '') {
+  let u = String(raw || '').trim();
+  if (/livemint\.com\/lm-img\//i.test(u)) {
+    u = u.replace(/\/\d{2,4}x\d{2,4}\//i, '/1600x900/');
+  }
+  if (/ichef\.bbci\.co\.uk\//i.test(u)) {
+    u = u
+      .replace(/\/ace\/standard\/\d+\//i, '/ace/standard/1024/')
+      .replace(/\/news\/\d+\//i, '/news/1024/');
+  }
+  return u;
+}
+
 function getStoryImageReel(story) {
   const candidates = [
     story?.image,
@@ -1179,7 +1192,7 @@ function getStoryImageReel(story) {
   const seen = new Set();
   const reel = [];
   for (const raw of candidates) {
-    const url = resolveAssetUrl(raw || '');
+    const url = upgradeImageUrl(resolveAssetUrl(raw || ''));
     if (!url || seen.has(url)) continue;
     seen.add(url);
     reel.push(url);
@@ -1218,6 +1231,13 @@ function showBackdropSlide(sessionId, index, { immediate = false } = {}) {
   let settled = false;
   const activate = () => {
     if (settled || sessionId !== state.bgSessionId) return;
+    // Reject blurry low-res thumbnails automatically when higher-res slides exist
+    if (layer.naturalWidth > 0 && layer.naturalWidth < 760 && state.bgReel.length > 1) {
+      layer.remove();
+      state.bgReel = state.bgReel.filter((u) => u !== url);
+      showBackdropSlide(sessionId, safeIdx % state.bgReel.length, { immediate });
+      return;
+    }
     settled = true;
     const oldLayers = [...el.slideBackdrop.querySelectorAll('.slide-photo-layer')];
     if (immediate) {
