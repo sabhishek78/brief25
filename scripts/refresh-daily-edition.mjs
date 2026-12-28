@@ -97,8 +97,179 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 const HI_MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live)\s*$/i;
+const LEADING_NOISE_RE = /^(?:breaking\s+news|live\s+updates?|[^:]{2,36}\s+live\s+updates?|watch|video|explained|in\s+pics?|exclusive|opinion|analysis|update)\s*[:\-–—]\s*/i;
+const CLICKBAIT_TAIL_RE = /\s*[:\-–—]\s*(?:check\s+(?:price|amount|date|details?|full\s+list|eligibility|status|steps?|how|timings?|results?)\b.*|here'?s?\s+(?:all\s+you\s+need\s+to\s+know|how\b.*|what\s+(?:we\s+know|you\s+need\s+to\s+know)\b.*|why\b.*)|know\s+(?:all\s+details?|everything|more)\b.*|all\s+you\s+need\s+to\s+know.*|how\s+does\s+it\s+work\??|see\s+full\s+details.*|read\s+(?:here|more|full\s+story).*|full\s+list\s+here.*|step-by-step\s+guide.*|deadline\s+to\s+buy\b.*)$/i;
+const JUNK_HEADLINE_RE = /\b(horoscope|rashifal|panchang|wordle|connections hint|today'?s top news|top news of the day|quiz of the day|crossword|sudoku)\b/i;
 const MEDIA_TAG_RE = /[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi;
+const BAD_IMAGE_RE = /(?:logo|icon|avatar|author|placeholder|sprite|banner|badge|pixel|1x1|favicon|share[-_]?default|watermark|ad[-_]?img|scorecardresearch|doubleclick|googlesyndication|googletagmanager|google-analytics|facebook\.com\/tr|adservice|tracker|beacon|chartbeat|quantserve|\.svg(?:\?|$)|\.gif(?:\?|$))/i;
 const BOILERPLATE_PARA_RE = /\b(cookie|subscribe|newsletter|follow us|download|copyright|sign in|mint premium|all rights reserved|advertisement|also read|read also|whatsapp|telegram|edgesuite|access denied|reference\s*#|click here|get live|breaking news alerts|turn on notifications|disclaimer|editorial note)\b/i;
+
+const TITLE_CASE_LOWER_WORDS = new Set([
+  'a', 'an', 'the', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'from', 'by', 'as',
+  'after', 'before', 'over', 'under', 'into', 'onto', 'about', 'against', 'between',
+  'through', 'during', 'without', 'within', 'along', 'across', 'behind', 'beyond',
+  'and', 'or', 'but', 'nor', 'so', 'yet', 'if', 'than', 'that', 'this', 'these', 'those',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'has', 'have', 'had', 'do', 'does', 'did',
+  'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must',
+  'why', 'how', 'what', 'when', 'where', 'who', 'whom', 'whose', 'which',
+  'his', 'her', 'its', 'their', 'our', 'your', 'my', 'own', 'all', 'some', 'more', 'most',
+  'much', 'many', 'few', 'no', 'not', 'amid', 'says', 'said', 'calls', 'called', 'gets', 'got',
+  'sets', 'set', 'hits', 'hit', 'slams', 'vows', 'breaks', 'completes', 'claims', 'confirmed',
+  'launched', 'launches', 'fought', 'demand', 'demands', 'light', 'up', 'out', 'off', 'down',
+  'new', 'big', 'top', 'key', 'ahead', 'back', 'again', 'soon', 'still', 'just', 'now', 'also',
+  'shows', 'finds', 'warns', 'urges', 'asks', 'sees', 'makes', 'takes', 'gives', 'keeps',
+  'wants', 'needs', 'plans', 'eyes', 'faces', 'beats', 'wins', 'loses', 'joins', 'leaves',
+  'returns', 'drops', 'rises', 'falls', 'jumps', 'cuts', 'hikes', 'bans', 'blocks', 'lists',
+  'undergo', 'major', 'changes', 'fast', 'fastest', 'first', 'last', 'next', 'old', 'year',
+  'years', 'day', 'days', 'month', 'months', 'hours', 'record', 'date', 'report', 'reports'
+]);
+
+const KNOWN_ACRONYMS = new Set([
+  'AI', 'RBI', 'ISRO', 'US', 'USA', 'UK', 'UN', 'EU', 'PM', 'CM', 'IPL', 'BCCI', 'NASA',
+  'GDP', 'GST', 'SEBI', 'AIFF', 'ISL', '5G', '4G', 'EV', 'UPI', 'IT', 'DRDO', 'WHO',
+  'IMF', 'G20', 'G7', 'NATO', 'WTO', 'CEO', 'CFO', 'CTO', 'MP', 'MLA', 'SC', 'HC',
+  'IIT', 'IIM', 'AIIMS', 'CBSE', 'NEET', 'JEE', 'IRCTC', 'SBI', 'HDFC', 'ICICI',
+  'TCS', 'LIC', 'NSE', 'BSE', 'IPO', 'FII', 'DII', 'EMI', 'GDP', 'CPI', 'WPI', 'FPS',
+  'ODI', 'T20', 'FIFA', 'ICC', 'BWF', 'WTC', 'PCB', 'OTT', 'TV', 'SMS', 'ATM', 'PIN',
+  'PAN', 'LED', 'LCD', 'RAM', 'GPU', 'CPU', 'USB', 'GPS', 'NFC', 'COVID', 'DNA', 'RNA'
+]);
+
+function normalizeHeadlineCasing(text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length < 6) return text;
+  const alphaWords = words.filter((w) => /[A-Za-z]{2,}/.test(w));
+  const capCount = alphaWords.filter((w) => /^[A-Z]/.test(w.replace(/^['"“‘(]+/, ''))).length;
+  // Only soften aggressive Title Case headlines (> 65% capitalized words)
+  if (alphaWords.length < 5 || capCount / alphaWords.length <= 0.65) return text;
+
+  let afterBreak = true;
+  return words.map((rawWord, idx) => {
+    const match = rawWord.match(/^(['"“‘(\[]*)([A-Za-z0-9'’\-]+)([^A-Za-z0-9'’\-]*)$/);
+    const keepCap = idx === 0 || afterBreak;
+    const endsBreak = /[:.!?]$/.test(rawWord);
+    afterBreak = endsBreak;
+    if (!match) return rawWord;
+
+    const [, prefix, core, suffix] = match;
+    const upper = core.toUpperCase();
+    // Preserve known acronyms & all-caps short tokens (e.g. ISRO, AI, 5G)
+    if (KNOWN_ACRONYMS.has(upper) || (core === upper && /^[A-Z0-9]{2,5}$/.test(core))) {
+      return rawWord;
+    }
+    if (keepCap) return rawWord;
+
+    // Handle hyphenated words conservatively
+    const lowerCore = core.toLowerCase();
+    if (TITLE_CASE_LOWER_WORDS.has(lowerCore)) {
+      return `${prefix}${lowerCore}${suffix}`;
+    }
+    return rawWord;
+  }).join(' ');
+}
+
+function polishHeadline(raw = '') {
+  let text = String(raw || '').trim();
+  if (!text) return '';
+  text = text.replace(MEDIA_TAG_RE, ' ');
+  for (let i = 0; i < 2; i += 1) {
+    text = text.replace(LEADING_NOISE_RE, '').trim();
+    text = text.replace(TRAILING_NOISE_RE, '').trim();
+  }
+  text = text.replace(CLICKBAIT_TAIL_RE, '').trim();
+  text = text
+    .replace(/\s*[|¦│]+\s*/g, ': ')
+    .replace(/\s*;\s*/g, ', ')
+    .replace(/\s*:\s*:\s*/g, ': ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s:|,–—-]+|[\s:|,–—-]+$/g, '');
+  text = normalizeHeadlineCasing(text);
+  // Ensure clean capitalization on the very first letter
+  if (text && /^[a-z]/.test(text)) {
+    text = text[0].toUpperCase() + text.slice(1);
+  }
+  return text;
+}
+
+function cleanHeadlineText(raw = '') {
+  return polishHeadline(raw);
+}
+
+function isGoodEditorialImage(url = '') {
+  const u = String(url || '').trim();
+  if (!/^https?:\/\//i.test(u)) return false;
+  if (BAD_IMAGE_RE.test(u)) return false;
+  return true;
+}
+
+function extractArticleImages(html = '') {
+  const found = [];
+  const seen = new Set();
+  const push = (candidate) => {
+    const clean = decodeHtmlEntities(candidate || '').trim();
+    if (!isGoodEditorialImage(clean) || seen.has(clean)) return;
+    seen.add(clean);
+    found.push(clean);
+  };
+
+  for (const re of [
+    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+    /<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']/i
+  ]) {
+    const m = html.match(re);
+    if (m?.[1]) push(m[1]);
+  }
+
+  for (const m of html.matchAll(/<img\b[^>]*\bsrc=["'](https?:\/\/[^"']+)["'][^>]*>/gi)) {
+    const tag = m[0];
+    const src = m[1];
+    if (!/\.(?:jpe?g|png|webp)(?:$|\?)/i.test(src)) continue;
+    const widthMatch = tag.match(/\bwidth=["']?(\d+)/i);
+    if (widthMatch && Number(widthMatch[1]) > 0 && Number(widthMatch[1]) < 320) continue;
+    push(src);
+    if (found.length >= 3) break;
+  }
+
+  return found.slice(0, 3);
+}
+
+function buildStoryImageReel(primaryUrl, extraUrls, categoryKey, catCounts) {
+  const reel = [];
+  const seen = new Set();
+  const push = (u) => {
+    if (!u || seen.has(u)) return;
+    seen.add(u);
+    reel.push(u);
+  };
+
+  if (isGoodEditorialImage(primaryUrl)) push(primaryUrl);
+  for (const extra of extraUrls || []) {
+    if (reel.length >= 2) break;
+    push(extra);
+  }
+
+  // Pad cleanly to 3-4 distinct images using category local JPGs + global fallback variety
+  const catPool = CATEGORY_IMAGES[categoryKey] || CATEGORY_IMAGES.india;
+  const startIdx = catCounts[categoryKey] || 0;
+  catCounts[categoryKey] = startIdx + 1;
+  for (let i = 0; i < catPool.length && reel.length < 4; i += 1) {
+    push(catPool[(startIdx + i) % catPool.length]);
+  }
+  const allLocal = [
+    '/images/story-14.jpg', '/images/story-15.jpg', '/images/story-08.jpg', '/images/story-18.jpg',
+    '/images/story-05.jpg', '/images/story-06.jpg', '/images/story-07.jpg', '/images/story-19.jpg',
+    '/images/story-20.jpg', '/images/story-13.jpg', '/images/story-21.jpg', '/images/story-22.jpg'
+  ];
+  let globalOffset = startIdx;
+  while (reel.length < 3) {
+    push(allLocal[globalOffset % allLocal.length]);
+    globalOffset += 1;
+  }
+
+  const fallbackImage = catPool[startIdx % catPool.length];
+  return { image: reel[0] || fallbackImage, images: reel.slice(0, 4), fallbackImage };
+}
 
 function hasDevanagari(str = '') {
   return /[\u0900-\u097F]/.test(String(str));
@@ -177,21 +348,6 @@ function stripTags(html = '') {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function cleanHeadlineText(raw = '') {
-  let text = String(raw || '').trim();
-  if (!text) return '';
-  text = text.replace(MEDIA_TAG_RE, ' ');
-  for (let i = 0; i < 2; i += 1) {
-    text = text.replace(TRAILING_NOISE_RE, '').trim();
-  }
-  text = text
-    .replace(/\s*[|¦│]+\s*/g, ': ')
-    .replace(/\s*:\s*:\s*/g, ': ')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/^[\s:|,-]+|[\s:|,-]+$/g, '');
-  return text;
 }
 
 function cleanSpokenScript(text = '', lang = 'en') {
@@ -365,8 +521,8 @@ async function fetchSingleFeed(feed) {
     for (const match of rawItems) {
       const block = match[1];
       const rawTitle = stripTags(extractTag(block, 'title'));
-      const headline = cleanHeadlineText(rawTitle);
-      if (!headline || headline.length < 18) continue;
+      const headline = polishHeadline(rawTitle);
+      if (!headline || headline.length < 18 || JUNK_HEADLINE_RE.test(headline)) continue;
       const link = extractTag(block, 'link') || '';
       const pubDate = extractTag(block, 'pubDate');
       const rawDesc = extractTag(block, 'description');
@@ -509,9 +665,10 @@ async function fetchDirectStories(limit) {
   return chosen.map((item, idx) => ({ ...item, id: idx + 1 }));
 }
 
-async function fetchArticleLeadSentences(url, rssText, headline) {
+async function fetchArticleDetails(url, rssText, headline) {
   const rssCandidates = splitEnglishSentences(rssText);
   const paraCandidates = [];
+  let extraImages = [];
 
   if (/^https?:\/\//i.test(url) && !url.includes('news.google.com')) {
     const controller = new AbortController();
@@ -526,6 +683,7 @@ async function fetchArticleLeadSentences(url, rssText, headline) {
       });
       if (res.ok) {
         const html = await res.text();
+        extraImages = extractArticleImages(html);
         const paras = [...html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
           .map((m) => stripTags(m[1]))
           .filter((p) => p.length >= 60 && p.length <= 600 && !BOILERPLATE_PARA_RE.test(p))
@@ -544,14 +702,17 @@ async function fetchArticleLeadSentences(url, rssText, headline) {
   // Prefer fuller article sentences while keeping clean RSS lead first if unique
   const combined = [...rssCandidates, ...paraCandidates];
   const unique = selectUniqueSentences(combined, headline, 5);
-  if (unique.length >= 1) return unique;
+  if (unique.length >= 1) return { articleSentences: unique, extraImages };
 
   // Last resort if RSS text had no trailing period
   const fallback = cleanSpokenScript(rssText, 'en');
   if (fallback.length >= 30) {
-    return [/[.!?]$/.test(fallback) ? fallback : `${fallback}.`];
+    return {
+      articleSentences: [/[.!?]$/.test(fallback) ? fallback : `${fallback}.`],
+      extraImages
+    };
   }
-  return [];
+  return { articleSentences: [], extraImages };
 }
 
 async function runWithConcurrency(items, concurrency, fn) {
@@ -799,17 +960,18 @@ async function callGeminiBatch(apiKey, batch) {
     articleSummary: (item.articleSentences || []).slice(0, 5).join(' ')
   }));
 
-  const prompt = `You are a crisp, trustworthy bilingual Indian radio news anchor for Brief25.
-Convert the following news items into natural English and Devanagari Hindi audio news briefs.
+  const prompt = `You are a sharp, trustworthy broadcast news editor for Brief25.
+Rewrite the following news items into catchy, grammatically flawless, 100% factual English and Devanagari Hindi audio briefs.
 
 Strict rules:
-- Stay strictly factual to each headline and articleSummary. Do NOT invent numbers, quotes, dates, or outcomes.
-- "summary": 1 short factual sentence (12-20 words), without "Reported by".
-- "script": strictly the headline followed by that 1 short summary sentence (22-35 words total).
+- Rewrite each "headline" to be punchy, grammatically crisp, active-voice, and engaging (8-14 words). Zero clickbait tails ("Check price", "Here's how", "Live Updates:"), zero semicolons, and zero invented facts/numbers.
+- Stay strictly factual to each headline and articleSummary. Do NOT invent quotes, dates, or outcomes.
+- "summary": 1 crisp factual sentence (12-20 words), without "Reported by".
+- "script": strictly the rewritten headline followed by that 1 short summary sentence (22-35 words total).
 - Do NOT say "Reported by", "According to [outlet]", or read source names/URLs/vertical bars aloud.
 - "bullets": array of exactly 3 concise factual takeaway strings.
 - "categoryKey" must be one of: ${VALID_CATEGORIES.join(', ')}.
-- "hi" must be written in clean, natural Devanagari Hindi (not transliterated Hinglish).
+- "hi" must be written in clean, idiomatic Devanagari Hindi (not literal word-for-word translation or Hinglish).
 - Return ONLY a valid JSON array with one object per input item, preserving each exact "id".
 
 Schema for each object:
@@ -898,10 +1060,10 @@ async function main() {
     process.exit(0);
   }
 
-  // Extract real article lead paragraphs in parallel (concurrency 5)
+  // Extract real article lead paragraphs + extra editorial images in parallel (concurrency 5)
   const items = await runWithConcurrency(rawItems, 5, async (item) => {
-    const articleSentences = await fetchArticleLeadSentences(item.url, item.rssText, item.headline);
-    return { ...item, articleSentences };
+    const { articleSentences, extraImages } = await fetchArticleDetails(item.url, item.rssText, item.headline);
+    return { ...item, articleSentences, extraImages };
   });
 
   const withArticleText = items.filter((i) => i.articleSentences.length >= 2).length;
@@ -942,16 +1104,21 @@ async function main() {
   const stories = items.map((item) => {
     const enriched = enrichedById.get(item.id);
     const categoryKey = VALID_CATEGORIES.includes(enriched?.categoryKey) ? enriched.categoryKey : item.categoryKey;
-    const fallbackImage = pickLocalImage(categoryKey, catCounts);
+    const { image, images, fallbackImage } = buildStoryImageReel(
+      item.rssImage,
+      item.extraImages,
+      categoryKey,
+      catCounts
+    );
 
     const enClean = {
-      headline: cleanHeadlineText(enriched.en.headline),
+      headline: polishHeadline(enriched.en.headline),
       summary: cleanSpokenScript(enriched.en.summary, 'en'),
       script: cleanSpokenScript(enriched.en.script, 'en'),
       bullets: enriched.en.bullets.map((b) => cleanSpokenScript(b, 'en'))
     };
     const hiClean = {
-      headline: cleanHeadlineText(enriched.hi.headline),
+      headline: polishHeadline(enriched.hi.headline),
       summary: cleanSpokenScript(enriched.hi.summary, 'hi'),
       script: cleanSpokenScript(enriched.hi.script, 'hi'),
       bullets: enriched.hi.bullets.map((b) => cleanSpokenScript(b, 'hi'))
@@ -973,7 +1140,8 @@ async function main() {
       },
       en: enClean,
       hi: hiClean,
-      image: item.rssImage || fallbackImage,
+      image,
+      images,
       fallbackImage
     };
   });

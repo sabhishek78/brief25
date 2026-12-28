@@ -308,33 +308,72 @@ button {
 
 .slide-backdrop {
   position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  transform-origin: center;
-  animation: kenBurns 22s ease-in-out infinite alternate;
   opacity: 0.98;
 }
 
 .slide-backdrop svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
 }
 
-.slide-photo {
+.slide-photo,
+.slide-photo-layer {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
   object-fit: cover;
   object-position: center;
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transition: opacity 1.15s ease-in-out;
+  will-change: transform, opacity;
 }
-.slide-photo.is-loaded {
+
+.slide-photo.is-loaded,
+.slide-photo-layer.is-active {
   opacity: 1;
+}
+
+.kb-zoom-in {
+  animation: kbZoomIn 5.6s ease-out forwards;
+}
+
+.kb-pan-right {
+  animation: kbPanRight 5.6s ease-out forwards;
+}
+
+.kb-zoom-out {
+  animation: kbZoomOut 5.6s ease-out forwards;
+}
+
+.kb-pan-left {
+  animation: kbPanLeft 5.6s ease-out forwards;
+}
+
+@keyframes kbZoomIn {
+  0% { transform: scale(1.0) translate3d(0%, 0%, 0); }
+  100% { transform: scale(1.09) translate3d(-1.4%, -1.0%, 0); }
+}
+
+@keyframes kbPanRight {
+  0% { transform: scale(1.08) translate3d(-2.4%, 0%, 0); }
+  100% { transform: scale(1.08) translate3d(2.4%, -0.6%, 0); }
+}
+
+@keyframes kbZoomOut {
+  0% { transform: scale(1.10) translate3d(1.0%, -0.8%, 0); }
+  100% { transform: scale(1.01) translate3d(0%, 0%, 0); }
+}
+
+@keyframes kbPanLeft {
+  0% { transform: scale(1.08) translate3d(2.4%, -0.5%, 0); }
+  100% { transform: scale(1.08) translate3d(-2.4%, 0.4%, 0); }
 }
 
 @keyframes kenBurns {

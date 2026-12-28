@@ -230,7 +230,7 @@ describe('HTTP Server Integration & Security', () => {
       ['/styles.css', /text\/css/i, '.slide-photo'],
       ['/app.js', /javascript/i, 'MALE_VOICE_RE'],
       ['/manifest.json', /application\/json/i, 'Brief25'],
-      ['/sw.js', /javascript/i, 'brief25-shell-v10'],
+      ['/sw.js', /javascript/i, 'brief25-shell-v11'],
       ['/studio', /text\/html/i, 'Brief25 Studio'],
       ['/privacy.html', /text\/html/i, 'Brief25 Privacy Policy']
     ];
@@ -443,6 +443,14 @@ describe('HTTP Server Integration & Security', () => {
     assert.equal(html.includes('id="liveCaptionBar"'), false, 'duplicate liveCaptionBar must be removed');
     assert.ok(appJs.includes('function renderWordTokens('), 'app.js missing renderWordTokens');
     assert.ok(appJs.includes('function buildWordTimeline('), 'app.js missing buildWordTimeline');
+    assert.ok(appJs.includes('function startBackdropSlideshow('), 'app.js missing startBackdropSlideshow');
+    assert.ok(appJs.includes('function getStoryImageReel('), 'app.js missing getStoryImageReel');
     assert.ok(ttsPy.includes('boundary="WordBoundary"'), 'generate-female-audio.py must request WordBoundary timestamps');
+
+    const stylesCss = await fs.readFile(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+    assert.ok(stylesCss.includes('.slide-photo-layer'), 'styles.css missing .slide-photo-layer');
+    assert.ok(stylesCss.includes('@keyframes kbPanRight'), 'styles.css missing Ken Burns keyframes');
+    assert.ok(refreshJs.includes('function polishHeadline('), 'refresh script missing polishHeadline');
+    assert.ok(refreshJs.includes('buildStoryImageReel('), 'refresh script missing buildStoryImageReel');
   });
 });

@@ -192,6 +192,10 @@ const state = {
   wordTimeline: null,
   activeWordIndex: -1,
   wordRafId: null,
+  bgReel: [],
+  bgIndex: 0,
+  bgTimer: null,
+  bgSessionId: 0,
   storyProgress: 0,
   audioEl: null,
   fallbackTimer: null,
@@ -1154,12 +1158,123 @@ function renderDock() {
   el.autoAdvanceBtn.setAttribute('aria-pressed', String(state.prefs.autoAdvance));
 }
 
+const CATEGORY_BG_REELS = {
+  india: ['/images/story-14.jpg', '/images/story-19.jpg', '/images/story-22.jpg'],
+  economy: ['/images/story-15.jpg', '/images/story-20.jpg', '/images/story-14.jpg'],
+  tech: ['/images/story-08.jpg', '/images/story-13.jpg', '/images/story-06.jpg'],
+  world: ['/images/story-18.jpg', '/images/story-21.jpg', '/images/story-15.jpg'],
+  sports: ['/images/story-05.jpg', '/images/story-19.jpg', '/images/story-22.jpg'],
+  science: ['/images/story-06.jpg', '/images/story-13.jpg', '/images/story-08.jpg'],
+  culture: ['/images/story-07.jpg', '/images/story-21.jpg', '/images/story-22.jpg']
+};
+const KB_CLASSES = ['kb-zoom-in', 'kb-pan-right', 'kb-zoom-out', 'kb-pan-left'];
+
+function getStoryImageReel(story) {
+  const candidates = [
+    story?.image,
+    ...(Array.isArray(story?.images) ? story.images : []),
+    story?.fallbackImage,
+    ...(CATEGORY_BG_REELS[story?.categoryKey] || CATEGORY_BG_REELS.india)
+  ];
+  const seen = new Set();
+  const reel = [];
+  for (const raw of candidates) {
+    const url = resolveAssetUrl(raw || '');
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    reel.push(url);
+  }
+  return reel;
+}
+
+function stopBackdropSlideshow() {
+  state.bgSessionId += 1;
+  if (state.bgTimer) {
+    clearInterval(state.bgTimer);
+    state.bgTimer = null;
+  }
+}
+
+function preloadReelImage(url) {
+  if (!url) return;
+  const img = new Image();
+  img.referrerPolicy = 'no-referrer';
+  img.src = url;
+}
+
+function showBackdropSlide(sessionId, index, { immediate = false } = {}) {
+  if (sessionId !== state.bgSessionId || !state.bgReel.length) return;
+  const safeIdx = ((index % state.bgReel.length) + state.bgReel.length) % state.bgReel.length;
+  state.bgIndex = safeIdx;
+  const url = state.bgReel[safeIdx];
+  const motionClass = KB_CLASSES[safeIdx % KB_CLASSES.length];
+
+  const layer = document.createElement('img');
+  layer.className = `slide-photo slide-photo-layer ${motionClass}`;
+  layer.alt = '';
+  layer.decoding = 'async';
+  layer.referrerPolicy = 'no-referrer';
+
+  let settled = false;
+  const activate = () => {
+    if (settled || sessionId !== state.bgSessionId) return;
+    settled = true;
+    const oldLayers = [...el.slideBackdrop.querySelectorAll('.slide-photo-layer')];
+    if (immediate) {
+      layer.classList.add('is-active');
+      oldLayers.forEach((old) => { if (old !== layer) old.remove(); });
+    } else {
+      requestAnimationFrame(() => layer.classList.add('is-active'));
+      setTimeout(() => {
+        if (sessionId !== state.bgSessionId) return;
+        oldLayers.forEach((old) => { if (old !== layer) old.remove(); });
+      }, 1250);
+    }
+    // Preload the next image in this story's background reel
+    if (state.bgReel.length > 1) {
+      preloadReelImage(state.bgReel[(safeIdx + 1) % state.bgReel.length]);
+    }
+  };
+
+  layer.onload = activate;
+  layer.onerror = () => {
+    if (sessionId !== state.bgSessionId) return;
+    layer.remove();
+    state.bgReel = state.bgReel.filter((u) => u !== url);
+    if (state.bgReel.length > 0) {
+      showBackdropSlide(sessionId, safeIdx % state.bgReel.length, { immediate });
+    }
+  };
+
+  layer.src = url;
+  el.slideBackdrop.appendChild(layer);
+  if (layer.complete && layer.naturalWidth > 0) {
+    activate();
+  }
+}
+
+function startBackdropSlideshow(story) {
+  stopBackdropSlideshow();
+  const sessionId = state.bgSessionId;
+  state.bgReel = getStoryImageReel(story);
+  state.bgIndex = 0;
+
+  el.slideBackdrop.innerHTML = buildEditorialSvg(story);
+  if (!state.bgReel.length) return;
+
+  showBackdropSlide(sessionId, 0, { immediate: true });
+  if (state.bgReel.length > 1) {
+    state.bgTimer = setInterval(() => {
+      if (document.hidden || sessionId !== state.bgSessionId) return;
+      showBackdropSlide(sessionId, state.bgIndex + 1, { immediate: false });
+    }, 4200);
+  }
+}
+
 function preloadNextImage() {
   const nextStory = state.deck[state.currentIndex + 1];
   if (nextStory?.image) {
-    const preloader = new Image();
-    preloader.referrerPolicy = 'no-referrer';
-    preloader.src = resolveAssetUrl(nextStory.image);
+    preloadReelImage(resolveAssetUrl(nextStory.image));
   }
 }
 
@@ -1173,29 +1288,8 @@ function renderSlide({ animate = true } = {}) {
   state.currentSentences = splitSentences(copy.script);
   state.activeSentenceIndex = -1;
 
-  // Keep SVG backdrop as instant base & fallback, then layer real story photograph on top
-  el.slideBackdrop.innerHTML = buildEditorialSvg(story);
-  if (story.image) {
-    const img = document.createElement('img');
-    img.className = 'slide-photo';
-    img.alt = copy.headline || '';
-    img.decoding = 'async';
-    img.referrerPolicy = 'no-referrer';
-    img.onload = () => img.classList.add('is-loaded');
-    img.onerror = () => {
-      if (story.fallbackImage && !img.dataset.usedFallback) {
-        img.dataset.usedFallback = '1';
-        img.src = resolveAssetUrl(story.fallbackImage);
-      } else {
-        img.remove();
-      }
-    };
-    img.src = resolveAssetUrl(story.image);
-    if (img.complete && img.naturalWidth > 0) {
-      img.classList.add('is-loaded');
-    }
-    el.slideBackdrop.appendChild(img);
-  }
+  // Crossfading Ken Burns multi-image background slideshow over editorial SVG base
+  startBackdropSlideshow(story);
   preloadNextImage();
 
   el.storyCounter.textContent = `${pad2(state.currentIndex + 1)} / ${pad2(state.deck.length)}`;
