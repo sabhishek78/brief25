@@ -55,7 +55,7 @@ async def synthesize_one(
     tmp_path = out_path.with_suffix(".mp3.tmp")
     async with sem:
         last_err: Exception | None = None
-        for attempt in range(1, 4):
+        for attempt in range(1, 5):
             try:
                 communicate = edge_tts.Communicate(text=text.strip(), voice=voice)
                 await communicate.save(str(tmp_path))
@@ -68,8 +68,8 @@ async def synthesize_one(
                 last_err = exc
                 if tmp_path.exists():
                     tmp_path.unlink(missing_ok=True)
-                if attempt < 3:
-                    await asyncio.sleep(1.5 * attempt)
+                if attempt < 4:
+                    await asyncio.sleep(2.0 * attempt)
         raise RuntimeError(f"Failed story {story_id:02d} ({lang}): {last_err}")
 
 
@@ -78,6 +78,7 @@ async def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="Only process first N stories (0 = all).")
     parser.add_argument("--force", action="store_true", help="Regenerate even if valid MP3 already exists.")
     parser.add_argument("--concurrency", type=int, default=5, help="Max concurrent TTS requests.")
+    parser.add_argument("--no-curated", action="store_true", help="Do not overwrite data/edition.curated.json.")
     args = parser.parse_args()
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
@@ -124,6 +125,14 @@ async def main() -> None:
 
     serialized = json.dumps(edition, ensure_ascii=False, indent=2) + "\n"
     EDITION_PATH.write_text(serialized, encoding="utf-8")
+    if args.no_curated:
+        print(
+            f"DONE: generated={generated}, skipped={skipped}, total={len(results)}, "
+            f"size={total_bytes / (1024 * 1024):.2f} MB"
+        )
+        print(f"Updated {EDITION_PATH} (curated backup untouched)")
+        return
+
     shutil.copyfile(EDITION_PATH, CURATED_PATH)
 
     print(

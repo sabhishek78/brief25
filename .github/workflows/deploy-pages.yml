@@ -3,7 +3,15 @@ name: Deploy Brief25 to GitHub Pages
 on:
   push:
     branches: ["main"]
+  schedule:
+    # 05:45 AM IST daily (00:15 UTC) so the fresh briefing is live by 6:00 AM IST
+    - cron: "15 0 * * *"
   workflow_dispatch:
+    inputs:
+      refresh_news:
+        description: "Fetch fresh Top 25 news and regenerate female AI audio"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -25,6 +33,26 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Setup Python for daily TTS
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_news)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install edge-tts
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_news)
+        run: python -m pip install --upgrade pip edge-tts
+
+      - name: Fetch daily Top 25 news (EN & HI)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_news)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/refresh-daily-edition.mjs
+
+      - name: Generate female neural audio MP3s
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_news)
+        run: python scripts/generate-female-audio.py --force --no-curated --concurrency 3
 
       - name: Build static web player
         run: npm run build:web

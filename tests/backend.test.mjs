@@ -408,4 +408,14 @@ describe('HTTP Server Integration & Security', () => {
     const studioInDist = await fs.stat(path.join(distDir, 'studio.html')).catch(() => null);
     assert.equal(studioInDist, null, 'studio.html must NOT be bundled into public dist/');
   });
+
+  test('GitHub Pages workflow configures daily 6 AM IST schedule and refresh pipeline', async () => {
+    const wfPath = path.join(ROOT, '.github', 'workflows', 'deploy-pages.yml');
+    const wf = await fs.readFile(wfPath, 'utf8');
+    assert.match(wf, /cron:\s*["']15 0 \* \* \*["']/);
+    assert.match(wf, /workflow_dispatch:/);
+    assert.match(wf, /refresh-daily-edition\.mjs/);
+    assert.match(wf, /GEMINI_API_KEY:\s*\$\{\{\s*secrets\.GEMINI_API_KEY\s*\}\}/);
+    assert.match(wf, /generate-female-audio\.py --force --no-curated --concurrency 3/);
+  });
 });
