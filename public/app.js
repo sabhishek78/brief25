@@ -1183,11 +1183,10 @@ function upgradeImageUrl(raw = '') {
 }
 
 function getStoryImageReel(story) {
+  // Only include images that actually belong to this story (never crossfade unrelated stock photos!)
   const candidates = [
     story?.image,
-    ...(Array.isArray(story?.images) ? story.images : []),
-    story?.fallbackImage,
-    ...(CATEGORY_BG_REELS[story?.categoryKey] || CATEGORY_BG_REELS.india)
+    ...(Array.isArray(story?.images) ? story.images : [])
   ];
   const seen = new Set();
   const reel = [];
@@ -1196,6 +1195,11 @@ function getStoryImageReel(story) {
     if (!url || seen.has(url)) continue;
     seen.add(url);
     reel.push(url);
+  }
+  // Only use fallbackImage if this story has ZERO images of its own
+  if (reel.length === 0) {
+    const fb = resolveAssetUrl(story?.fallbackImage || (CATEGORY_BG_REELS[story?.categoryKey] || CATEGORY_BG_REELS.india)[0]);
+    if (fb) reel.push(fb);
   }
   return reel;
 }
@@ -1215,12 +1219,12 @@ function preloadReelImage(url) {
   img.src = url;
 }
 
-function showBackdropSlide(sessionId, index, { immediate = false } = {}) {
+function showBackdropSlide(sessionId, index, { immediate = false, single = false, fallbackUrl = '' } = {}) {
   if (sessionId !== state.bgSessionId || !state.bgReel.length) return;
   const safeIdx = ((index % state.bgReel.length) + state.bgReel.length) % state.bgReel.length;
   state.bgIndex = safeIdx;
   const url = state.bgReel[safeIdx];
-  const motionClass = KB_CLASSES[safeIdx % KB_CLASSES.length];
+  const motionClass = single ? 'kb-continuous' : KB_CLASSES[safeIdx % KB_CLASSES.length];
 
   const layer = document.createElement('img');
   layer.className = `slide-photo slide-photo-layer ${motionClass}`;
@@ -1231,12 +1235,20 @@ function showBackdropSlide(sessionId, index, { immediate = false } = {}) {
   let settled = false;
   const activate = () => {
     if (settled || sessionId !== state.bgSessionId) return;
-    // Reject blurry low-res thumbnails automatically when higher-res slides exist
-    if (layer.naturalWidth > 0 && layer.naturalWidth < 760 && state.bgReel.length > 1) {
-      layer.remove();
-      state.bgReel = state.bgReel.filter((u) => u !== url);
-      showBackdropSlide(sessionId, safeIdx % state.bgReel.length, { immediate });
-      return;
+    // Reject blurry low-res thumbnails automatically when higher-res slides or fallback exist
+    if (layer.naturalWidth > 0 && layer.naturalWidth < 760) {
+      if (state.bgReel.length > 1) {
+        layer.remove();
+        state.bgReel = state.bgReel.filter((u) => u !== url);
+        showBackdropSlide(sessionId, safeIdx % state.bgReel.length, { immediate, single: state.bgReel.length === 1, fallbackUrl });
+        return;
+      }
+      if (fallbackUrl && url !== fallbackUrl) {
+        layer.remove();
+        state.bgReel = [fallbackUrl];
+        showBackdropSlide(sessionId, 0, { immediate: true, single: true, fallbackUrl: '' });
+        return;
+      }
     }
     settled = true;
     const oldLayers = [...el.slideBackdrop.querySelectorAll('.slide-photo-layer')];
@@ -1262,7 +1274,10 @@ function showBackdropSlide(sessionId, index, { immediate = false } = {}) {
     layer.remove();
     state.bgReel = state.bgReel.filter((u) => u !== url);
     if (state.bgReel.length > 0) {
-      showBackdropSlide(sessionId, safeIdx % state.bgReel.length, { immediate });
+      showBackdropSlide(sessionId, safeIdx % state.bgReel.length, { immediate, single: state.bgReel.length === 1, fallbackUrl });
+    } else if (fallbackUrl && url !== fallbackUrl) {
+      state.bgReel = [fallbackUrl];
+      showBackdropSlide(sessionId, 0, { immediate: true, single: true, fallbackUrl: '' });
     }
   };
 
@@ -1278,15 +1293,22 @@ function startBackdropSlideshow(story) {
   const sessionId = state.bgSessionId;
   state.bgReel = getStoryImageReel(story);
   state.bgIndex = 0;
+  const fallbackUrl = resolveAssetUrl(story?.fallbackImage || (CATEGORY_BG_REELS[story?.categoryKey] || CATEGORY_BG_REELS.india)[0]);
 
   el.slideBackdrop.innerHTML = buildEditorialSvg(story);
   if (!state.bgReel.length) return;
 
-  showBackdropSlide(sessionId, 0, { immediate: true });
-  if (state.bgReel.length > 1) {
+  const isSingle = state.bgReel.length === 1;
+  showBackdropSlide(sessionId, 0, { immediate: true, single: isSingle, fallbackUrl });
+  if (!isSingle) {
     state.bgTimer = setInterval(() => {
       if (document.hidden || sessionId !== state.bgSessionId) return;
-      showBackdropSlide(sessionId, state.bgIndex + 1, { immediate: false });
+      if (state.bgReel.length <= 1) {
+        clearInterval(state.bgTimer);
+        state.bgTimer = null;
+        return;
+      }
+      showBackdropSlide(sessionId, state.bgIndex + 1, { immediate: false, single: false, fallbackUrl });
     }, 4200);
   }
 }
@@ -1547,7 +1569,7 @@ function handleStoryComplete(sessionId) {
   renderQueueDrawer();
 
   if (state.prefs.autoAdvance && state.currentIndex < state.deck.length - 1) {
-    goToStory(state.currentIndex + 1, { autoPlay: true, chime: true });
+    goToStory(state.currentIndex + 1, { autoPlay: true, chime: true, startDelayMs: 350 });
   } else {
     state.isPlaying = false;
     highlightSentence(-1);
@@ -1732,7 +1754,7 @@ function goToStoryById(storyId, { autoPlay = true } = {}) {
   }
 }
 
-function goToStory(targetIndex, { autoPlay = state.isPlaying, chime = true } = {}) {
+function goToStory(targetIndex, { autoPlay = state.isPlaying, chime = true, startDelayMs = 0 } = {}) {
   if (state.deck.length === 0) return;
   hideCompletionOverlay();
   const clamped = Math.max(0, Math.min(state.deck.length - 1, targetIndex));
@@ -1751,7 +1773,17 @@ function goToStory(targetIndex, { autoPlay = state.isPlaying, chime = true } = {
     if (state.prefs.ambientEnabled) startAmbientBed();
     updateAmbientDucking();
     syncWakeLock();
-    speakCurrentStory();
+    if (startDelayMs > 0) {
+      stopSpeechAndTimers();
+      const delayedSid = state.speechSessionId;
+      state.startWatchdog = setTimeout(() => {
+        if (delayedSid === state.speechSessionId && state.isPlaying) {
+          speakCurrentStory();
+        }
+      }, startDelayMs);
+    } else {
+      speakCurrentStory();
+    }
   } else {
     stopSpeechAndTimers();
     renderDock();

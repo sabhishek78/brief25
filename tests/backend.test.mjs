@@ -230,7 +230,7 @@ describe('HTTP Server Integration & Security', () => {
       ['/styles.css', /text\/css/i, '.slide-photo'],
       ['/app.js', /javascript/i, 'MALE_VOICE_RE'],
       ['/manifest.json', /application\/json/i, 'Brief25'],
-      ['/sw.js', /javascript/i, 'brief25-shell-v12'],
+      ['/sw.js', /javascript/i, 'brief25-shell-v13'],
       ['/studio', /text\/html/i, 'Brief25 Studio'],
       ['/privacy.html', /text\/html/i, 'Brief25 Privacy Policy']
     ];
@@ -458,6 +458,17 @@ describe('HTTP Server Integration & Security', () => {
     assert.ok(refreshJs.includes('function stripDatesAndDatelines('), 'refresh script missing stripDatesAndDatelines');
     assert.ok(refreshJs.includes('async function callGroqBatch('), 'refresh script missing callGroqBatch');
     assert.ok(refreshJs.includes('overlapRatio(trimmed, cleanHead) <= 0.45'), 'refresh script missing non-repetitive subheadline guard');
+    assert.ok(refreshJs.includes('function scoreStoryImportance('), 'refresh script missing importance ranker');
+    assert.ok(refreshJs.includes('function verifyCategory('), 'refresh script missing category verifier');
+    assert.ok(refreshJs.includes('function fixUnmatchedQuotes('), 'refresh script missing unmatched quote cleaner');
     assert.ok(appJs.includes('layer.naturalWidth < 760'), 'app.js missing HD naturalWidth guard');
+    assert.ok(html.includes('property="og:title"'), 'index.html missing og:title');
+    assert.ok(html.includes('property="og:image"'), 'index.html missing og:image');
+    assert.ok(html.includes('href="./privacy.html"'), 'index.html missing Privacy Policy link in Settings');
+
+    const storageTs = await fs.readFile(path.join(ROOT, 'mobile', 'src', 'services', 'storage.ts'), 'utf8');
+    const storySlideTsx = await fs.readFile(path.join(ROOT, 'mobile', 'src', 'components', 'StorySlide.tsx'), 'utf8');
+    assert.ok(storageTs.includes('https://sabhishek78.github.io/brief25'), 'mobile default serverUrl must point to live site');
+    assert.equal(storySlideTsx.includes('liveCaptionBar'), false, 'mobile StorySlide must not render duplicate liveCaptionBar');
   });
 });

@@ -356,6 +356,15 @@ button {
   animation: kbPanLeft 5.6s ease-out forwards;
 }
 
+.kb-continuous {
+  animation: kbContinuous 18s ease-in-out infinite alternate;
+}
+
+@keyframes kbContinuous {
+  0% { transform: scale(1.0) translate3d(0%, 0%, 0); }
+  100% { transform: scale(1.08) translate3d(-1.5%, -1.0%, 0); }
+}
+
 @keyframes kbZoomIn {
   0% { transform: scale(1.0) translate3d(0%, 0%, 0); }
   100% { transform: scale(1.09) translate3d(-1.4%, -1.0%, 0); }
@@ -1244,6 +1253,22 @@ html[lang="hi"] .story-headline {
   font-size: 0.74rem;
   line-height: 1.48;
   color: var(--text-muted);
+}
+
+.settings-privacy-row {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 2px;
+}
+
+.settings-privacy-link {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--amber);
+  text-decoration: none;
+}
+.settings-privacy-link:hover {
+  text-decoration: underline;
 }
 
 /* Mobile Responsive (< 760px) — keeps everything on one screen */

@@ -96,8 +96,8 @@ const CATEGORY_IMAGES = {
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const HI_MONTHS = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
-const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live)\s*$/i;
-const LEADING_NOISE_RE = /^(?:breaking\s+news|live\s+updates?|[^:]{2,36}\s+live\s+updates?|watch|video|explained|in\s+pics?|exclusive|opinion|analysis|update|share\s+buyback|stock\s+in\s+focus|dividend\s+alert|market\s+update|just\s+in|big\s+breaking)\s*[:\-–—]\s*/i;
+const TRAILING_NOISE_RE = /\s*(?:[|¦│]|-\s*)\s*(?:as it happened|live updates?|live blog|live|watch(?: now| video)?|videos?|photos?|pictures?|in pics?|full list|full text|highlights|explained|top updates?|latest news|read more|here'?s what we know|news live|to ndtv|to bbc|to cnn|outlook)\s*$/i;
+const LEADING_NOISE_RE = /^(?:breaking\s+news|live\s+updates?|[^:]{2,36}\s+live\s+updates?|watch|video|explained|in\s+pics?|exclusive|opinion|analysis|update|share\s+buyback|stock\s+in\s+focus|dividend\s+alert|market\s+update|just\s+in|big\s+breaking|gold\s+and\s+silver\s+rate\s+live)\s*[:\-–—]\s*/i;
 const WIRE_DATELINE_RE = /^[A-Z][A-Za-z\s.'-]{1,32},\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*20\d{2})?\s*(?:\((?:PTI|ANI|IANS|AFP|Reuters|AP|Bloomberg|UNI|HT|TOI)\))?\s*[:\-–—]?\s*/;
 const WIRE_TAG_RE = /\s*\((?:PTI|ANI|IANS|AFP|Reuters|AP|UNI|Bloomberg)\)\s*/gi;
 const LEADING_WIRE_RE = /^(?:PTI|ANI|IANS|Reuters|AFP|AP|UNI|Bloomberg)\s*[:\-–—]\s*/i;
@@ -126,8 +126,17 @@ function stripDatesAndDatelines(raw = '') {
   }
   return text;
 }
-const CLICKBAIT_TAIL_RE = /\s*[:\-–—]\s*(?:check\s+(?:price|amount|date|details?|full\s+list|eligibility|status|steps?|how|timings?|results?)\b.*|here'?s?\s+(?:all\s+you\s+need\s+to\s+know|how\b.*|what\s+(?:we\s+know|you\s+need\s+to\s+know)\b.*|why\b.*)|know\s+(?:all\s+details?|everything|more)\b.*|all\s+you\s+need\s+to\s+know.*|how\s+does\s+it\s+work\??|see\s+full\s+details.*|read\s+(?:here|more|full\s+story).*|full\s+list\s+here.*|step-by-step\s+guide.*|deadline\s+to\s+buy\b.*)$/i;
-const JUNK_HEADLINE_RE = /\b(horoscope|rashifal|panchang|wordle|connections hint|today'?s top news|top news of the day|quiz of the day|crossword|sudoku)\b/i;
+const CLICKBAIT_TAIL_RE = /\s*(?:[:\-–—.]\s*)(?:check\s+(?:price|amount|date|details?|full\s+list|city[- ]?wise|eligibility|status|steps?|how|timings?|results?)\b.*|here'?s?\s+(?:all\s+you\s+need\s+to\s+know|the\s+real\s+reason\b.*|how\b.*|what\s+(?:we\s+know|you\s+need\s+to\s+know)\b.*|why\b.*)|do\s+you\s+own\b.*|should\s+you\s+buy\b.*|know\s+(?:all\s+details?|everything|more)\b.*|all\s+you\s+need\s+to\s+know.*|how\s+does\s+it\s+work\??|see\s+full\s+details.*|read\s+(?:here|more|full\s+story).*|full\s+list\s+here.*|step-by-step\s+guide.*|deadline\s+to\s+buy\b.*)$/i;
+const JUNK_HEADLINE_RE = /\b(horoscope|rashifal|panchang|wordle|connections hint|today'?s top news|top news of the day|quiz of the day|crossword|sudoku|gold and silver rate live|silver rate live|gold rate today|check city[- ]?wise|birthday message|birthday wish(?:es)?|multibagger stock|do you own)\b/i;
+
+function fixUnmatchedQuotes(text = '') {
+  let out = String(text || '');
+  const dqCount = (out.match(/"/g) || []).length;
+  if (dqCount % 2 === 1) {
+    out = out.replace(/"/g, '').trim();
+  }
+  return out;
+}
 const MEDIA_TAG_RE = /[\[(]\s*(?:watch|video|photos?|pics?|live|audio|full list|explained)\s*[\])]/gi;
 const BAD_IMAGE_RE = /(?:logo|icon|avatar|author|placeholder|sprite|banner|badge|pixel|1x1|favicon|share[-_]?default|watermark|ad[-_]?img|scorecardresearch|doubleclick|googlesyndication|googletagmanager|google-analytics|facebook\.com\/tr|adservice|tracker|beacon|chartbeat|quantserve|\.svg(?:\?|$)|\.gif(?:\?|$))/i;
 const BOILERPLATE_PARA_RE = /\b(cookie|subscribe|newsletter|follow us|download|copyright|sign in|mint premium|all rights reserved|advertisement|also read|read also|whatsapp|telegram|edgesuite|access denied|reference\s*#|click here|get live|breaking news alerts|turn on notifications|disclaimer|editorial note)\b/i;
@@ -144,7 +153,7 @@ const TITLE_CASE_LOWER_WORDS = new Set([
   'much', 'many', 'few', 'no', 'not', 'amid', 'says', 'said', 'calls', 'called', 'gets', 'got',
   'sets', 'set', 'hits', 'hit', 'slams', 'vows', 'breaks', 'completes', 'claims', 'confirmed',
   'launched', 'launches', 'fought', 'demand', 'demands', 'light', 'up', 'out', 'off', 'down',
-  'new', 'big', 'top', 'key', 'ahead', 'back', 'again', 'soon', 'still', 'just', 'now', 'also',
+  'big', 'top', 'key', 'ahead', 'back', 'again', 'soon', 'still', 'just', 'now', 'also',
   'shows', 'finds', 'warns', 'urges', 'asks', 'sees', 'makes', 'takes', 'gives', 'keeps',
   'wants', 'needs', 'plans', 'eyes', 'faces', 'beats', 'wins', 'loses', 'joins', 'leaves',
   'returns', 'drops', 'rises', 'falls', 'jumps', 'cuts', 'hikes', 'bans', 'blocks', 'lists',
@@ -208,11 +217,13 @@ function polishHeadline(raw = '') {
   text = text
     .replace(/,\s*record\s+date\s+(?:tomorrow|soon|today|set)\b/gi, '')
     .replace(/,\s*(?:buy|sell|hold|buy\s+or\s+sell|should\s+you\s+buy\??|check\s+details?)\s*$/i, '')
+    .replace(/\s+to\s+(?:NDTV|BBC|CNN|Reuters|ANI|PTI)\b/gi, '')
     .replace(/\s*[|¦│]+\s*/g, ': ')
     .replace(/\s*;\s*/g, ', ')
     .replace(/\s*:\s*:\s*/g, ': ')
     .replace(/\s{2,}/g, ' ')
     .replace(/^[\s:|,–—-]+|[\s:|,–—-]+$/g, '');
+  text = fixUnmatchedQuotes(text);
   // Cap sprawling 3+ clause headlines cleanly without cutting mid-phrase
   if (text.length > 115) {
     const parts = text.split(/,\s+/);
@@ -332,26 +343,15 @@ function buildStoryImageReel(primaryUrl, extraUrls, categoryKey, catCounts) {
     if (isGoodEditorialImage(up)) push(up);
   }
 
-  // Pad cleanly to 3-4 distinct images using category local JPGs + global fallback variety
+  // Only fall back to 1 category-matched local JPG if the article has ZERO real HD photos
   const catPool = CATEGORY_IMAGES[categoryKey] || CATEGORY_IMAGES.india;
   const startIdx = catCounts[categoryKey] || 0;
   catCounts[categoryKey] = startIdx + 1;
-  for (let i = 0; i < catPool.length && reel.length < 4; i += 1) {
-    push(catPool[(startIdx + i) % catPool.length]);
-  }
-  const allLocal = [
-    '/images/story-14.jpg', '/images/story-15.jpg', '/images/story-08.jpg', '/images/story-18.jpg',
-    '/images/story-05.jpg', '/images/story-06.jpg', '/images/story-07.jpg', '/images/story-19.jpg',
-    '/images/story-20.jpg', '/images/story-13.jpg', '/images/story-21.jpg', '/images/story-22.jpg'
-  ];
-  let globalOffset = startIdx;
-  while (reel.length < 3) {
-    push(allLocal[globalOffset % allLocal.length]);
-    globalOffset += 1;
-  }
-
   const fallbackImage = catPool[startIdx % catPool.length];
-  return { image: reel[0] || fallbackImage, images: reel.slice(0, 4), fallbackImage };
+  if (reel.length === 0) {
+    return { image: fallbackImage, images: [fallbackImage], fallbackImage };
+  }
+  return { image: reel[0], images: reel.slice(0, 4), fallbackImage };
 }
 
 function hasDevanagari(str = '') {
@@ -434,17 +434,19 @@ function stripTags(html = '') {
 }
 
 function cleanSpokenScript(text = '', lang = 'en') {
-  return String(text || '')
-    .replace(/https?:\/\/\S+/gi, '')
-    .replace(MEDIA_TAG_RE, ' ')
-    .replace(/\b(?:read more|click here|also read|read also)\b[:\s.-]*/gi, '')
-    .replace(/\s*[|¦│]+\s*/g, ', ')
-    .replace(/[•▪▸►↗*_~^#]+/g, ' ')
-    .replace(/&/g, lang === 'hi' ? ' और ' : ' and ')
-    .replace(/([,;:.])\s*[,;:.]+/g, '$1 ')
-    .replace(/\s+([,.!?।;:])/g, '$1')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/^[\s,;-]+|[\s,;-]+$/g, '');
+  return fixUnmatchedQuotes(
+    String(text || '')
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(MEDIA_TAG_RE, ' ')
+      .replace(/\b(?:read more|click here|also read|read also)\b[:\s.-]*/gi, '')
+      .replace(/\s*[|¦│]+\s*/g, ', ')
+      .replace(/[•▪▸►↗*_~^#]+/g, ' ')
+      .replace(/&/g, lang === 'hi' ? ' और ' : ' and ')
+      .replace(/([,;:.])\s*[,;:.]+/g, '$1 ')
+      .replace(/\s+([,.!?।;:])/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s,;-]+|[\s,;-]+$/g, '')
+  );
 }
 
 function extractTag(block, tagName) {
@@ -671,31 +673,91 @@ async function fetchBackupGoogleNews(limit) {
   }
 }
 
+function verifyCategory(headline = '', extra = '', feedCategory = 'india') {
+  const text = `${headline} ${extra}`.toLowerCase();
+  const hasFinance = /\b(sensex|nifty|rbi|rupee|gdp|market|stock|shares|bank|export|inflation|budget|economy|tax|ipo|dividend|trade|tariff|gst|sebi|mutual fund|crore|billion|million|revenue|profit|fund)\b/.test(text);
+  const hasEnt = /\b(birthday|actor|actress|movie|film|bollywood|wedding|trailer|teaser|song|singer|shah rukh|akshay kumar|salman|allu arjun|twinkle khanna|celebrity|box office)\b/.test(text);
+  if (feedCategory === 'economy' && !hasFinance && hasEnt) {
+    return 'culture';
+  }
+  if (feedCategory === 'economy' && !hasFinance) {
+    const inferred = classifyCategory(headline, extra);
+    if (inferred !== 'india') return inferred;
+  }
+  if (feedCategory === 'sports' && hasEnt && !/\b(cricket|ipl|test|odi|t20|football|hockey|nba|tennis|olympic|match|cup|medal|bcci|goal)\b/.test(text)) {
+    return 'culture';
+  }
+  return feedCategory;
+}
+
+function extractEntityPairs(headline = '') {
+  const matches = headline.match(/\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b/g) || [];
+  const skip = new Set(['New Delhi', 'New York', 'Prime Minister', 'Chief Minister', 'Supreme Court', 'White House', 'United States', 'United Kingdom', 'World Cup']);
+  return matches.filter((p) => !skip.has(p)).map((p) => p.toLowerCase());
+}
+
+function scoreStoryImportance(item, nowMs = Date.now()) {
+  const text = `${item.headline} ${item.rssText || ''}`.toLowerCase();
+  let score = 0;
+
+  if (/\b(rbi|parliament|bill|supreme court|high court|cabinet|pm modi|president|isro|nasa|hubble|fog|flights|trains|snowfall|flood|earthquake|cyclone|missile|strikes|war|inflation|gdp|budget|tariff|cyber|quantum|ai|treaty|summit|border|alert|warning|ceasefire|nuclear|election|test match|world cup|ipl|olympic)\b/.test(text)) {
+    score += 35;
+  }
+  if (/\b(india|indian|delhi|mumbai|kashmir|china|pakistan|bangladesh|russia|ukraine|us|trump|putin|cuba|iran|israel)\b/.test(text)) {
+    score += 18;
+  }
+  if (/\b(leaked|fans|viral|gadgets to look out|rumour|rumor|celebrate|birthday|trailer|message|wish|wife|husband|dating|sneako|exorcism)\b/.test(text)) {
+    score -= 22;
+  }
+  if (item.rssImage && isGoodEditorialImage(upgradeImageToHd(item.rssImage))) {
+    score += 10;
+  }
+  const ts = Date.parse(item.pubDate || '');
+  if (Number.isFinite(ts)) {
+    const ageHrs = Math.max(0, (nowMs - ts) / 3600000);
+    if (ageHrs <= 4) score += 16;
+    else if (ageHrs <= 10) score += 10;
+    else if (ageHrs <= 20) score += 4;
+  }
+  return score;
+}
+
 function isDuplicateStory(item, chosen) {
   const key = normalizeHeadlineKey(item.headline);
   if (!key) return true;
+  const itemEntities = extractEntityPairs(item.headline);
   for (const prev of chosen) {
     if (normalizeHeadlineKey(prev.headline) === key) return true;
     if (overlapRatio(item.headline, prev.headline) >= 0.62) return true;
+    if (itemEntities.length > 0) {
+      const prevEntities = new Set(extractEntityPairs(prev.headline));
+      if (itemEntities.some((e) => prevEntities.has(e))) {
+        return true;
+      }
+    }
   }
   return false;
 }
 
 async function fetchDirectStories(limit) {
+  const nowMs = Date.now();
   const feedResults = await Promise.all(CATEGORY_FEEDS.map((f) => fetchSingleFeed(f)));
   const buckets = new Map();
   for (const cat of VALID_CATEGORIES) buckets.set(cat, []);
 
-  // Round-robin merge feeds within each category so outlets are mixed evenly
+  // Re-verify categories and rank every story by importance before round-robin selection
   CATEGORY_FEEDS.forEach((feed, i) => {
-    const arr = buckets.get(feed.categoryKey);
     const items = feedResults[i] || [];
     for (let j = 0; j < items.length; j += 1) {
-      arr.push({ item: items[j], rank: j });
+      const rawItem = items[j];
+      const verifiedCat = verifyCategory(rawItem.headline, rawItem.rssText, feed.categoryKey);
+      const item = { ...rawItem, categoryKey: verifiedCat };
+      const score = scoreStoryImportance(item, nowMs) - j * 0.6;
+      buckets.get(verifiedCat).push({ item, score });
     }
   });
   for (const cat of VALID_CATEGORIES) {
-    buckets.get(cat).sort((a, b) => a.rank - b.rank);
+    buckets.get(cat).sort((a, b) => b.score - a.score);
   }
 
   const chosen = [];
@@ -725,7 +787,7 @@ async function fetchDirectStories(limit) {
   if (chosen.length < limit) {
     const leftovers = [];
     for (const cat of VALID_CATEGORIES) leftovers.push(...buckets.get(cat));
-    leftovers.sort((a, b) => a.rank - b.rank);
+    leftovers.sort((a, b) => b.score - a.score);
     for (const { item } of leftovers) {
       if (chosen.length >= limit) break;
       if (!isDuplicateStory(item, chosen)) {
