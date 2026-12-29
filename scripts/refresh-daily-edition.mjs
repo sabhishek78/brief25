@@ -1191,16 +1191,82 @@ Input items:
 ${JSON.stringify(payloadItems, null, 2)}`;
 }
 
-async function callGeminiBatch(apiKey, batch) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const FALLBACK_GEMINI_MODELS = [
+  'gemini-flash-latest',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash'
+];
+const NON_TEXT_GEMINI_RE = /(?:embedding|imagen|veo|tts|audio|image|live|aqa|bison|gecko|learnlm|robotics|computer-use)/i;
+
+function scoreGeminiModel(id = '') {
+  const lower = id.toLowerCase();
+  if (NON_TEXT_GEMINI_RE.test(lower)) return -1;
+  let score = 0;
+  if (lower.includes('flash')) score += 100;
+  if (lower === 'gemini-flash-latest') score += 45;
+  const verMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/);
+  if (verMatch) {
+    score += Math.round(parseFloat(verMatch[1]) * 20);
+  }
+  if (lower.includes('flash') && !lower.includes('lite')) score += 10;
+  if (lower.includes('lite')) score += 5;
+  if (lower.includes('preview') || lower.includes('exp')) score -= 3;
+  return score;
+}
+
+async function discoverGeminiModels(apiKey) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      throw new Error(`Model list HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const models = Array.isArray(data?.models) ? data.models : [];
+    const ranked = models
+      .filter((m) => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .map((id) => ({ id, score: scoreGeminiModel(id) }))
+      .filter((x) => x.id && x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.id);
+
+    const unique = [...new Set([...ranked, ...FALLBACK_GEMINI_MODELS])].slice(0, 8);
+    console.log(`GEMINI_MODELS: ${unique.slice(0, 5).join(', ')}`);
+    return unique;
+  } catch (err) {
+    console.warn(`Gemini model discovery failed (${err.message}); using fallback list.`);
+    return FALLBACK_GEMINI_MODELS;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function parseAiJsonList(rawText = '') {
+  const stripped = String(rawText || '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const parsed = JSON.parse(stripped);
+  if (Array.isArray(parsed)) return parsed;
+  if (Array.isArray(parsed?.stories)) return parsed.stories;
+  throw new Error('AI output was not a JSON array');
+}
+
+async function callGeminiBatch(apiKey, batch, candidateModels = FALLBACK_GEMINI_MODELS) {
   const payloadItems = batch.map((item) => ({
     id: item.id,
     headline: item.headline,
     articleSummary: (item.articleSentences || []).slice(0, 5).join(' ')
   }));
   const prompt = buildEditorialPrompt(payloadItems, false);
+  const modelsToTry = candidateModels.slice(0, 5);
+  let lastErr = 'All Gemini models failed';
 
-  for (const model of models) {
+  for (const model of modelsToTry) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
@@ -1217,22 +1283,31 @@ async function callGeminiBatch(apiKey, batch) {
           }
         })
       });
-      if (res.status === 404 && model !== models[models.length - 1]) {
+      if (res.status === 404 || res.status === 429 || res.status === 503) {
+        console.warn(`Gemini ${model} HTTP ${res.status}`);
+        lastErr = `Gemini ${model} HTTP ${res.status}`;
         continue;
       }
       if (!res.ok) {
-        throw new Error(`Gemini ${model} HTTP ${res.status}`);
+        const errBody = await res.text().catch(() => '');
+        throw new Error(`Gemini ${model} HTTP ${res.status} ${errBody.slice(0, 180)}`.trim());
       }
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error('Gemini output was not a JSON array');
-      return parsed;
+      const list = parseAiJsonList(text);
+      console.log(`GEMINI_BATCH_OK: model=${model}, count=${list.length}`);
+      return list;
+    } catch (err) {
+      if (err?.message?.startsWith('Gemini ') && /HTTP (?!404|429|503)/.test(err.message)) {
+        throw err;
+      }
+      lastErr = err?.message || String(err);
+      console.warn(`Gemini ${model} failed: ${lastErr}`);
     } finally {
       clearTimeout(timeout);
     }
   }
-  throw new Error('All Gemini models failed');
+  throw new Error(lastErr);
 }
 
 async function callGroqBatch(apiKey, batch) {
@@ -1265,10 +1340,7 @@ async function callGroqBatch(apiKey, batch) {
     }
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content || '';
-    const parsed = JSON.parse(content);
-    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.stories) ? parsed.stories : null);
-    if (!list) throw new Error('Groq output missing stories array');
-    return list;
+    return parseAiJsonList(content);
   } finally {
     clearTimeout(timeout);
   }
@@ -1276,11 +1348,15 @@ async function callGroqBatch(apiKey, batch) {
 
 async function enrichWithAi(provider, apiKey, items) {
   const enrichedMap = new Map();
+  const candidateModels = provider === 'gemini' ? await discoverGeminiModels(apiKey) : [];
   const batchSize = 13;
   for (let i = 0; i < items.length; i += batchSize) {
+    if (i > 0 && provider === 'gemini') {
+      await new Promise((r) => setTimeout(r, 1500));
+    }
     const batch = items.slice(i, i + batchSize);
     const result = provider === 'gemini'
-      ? await callGeminiBatch(apiKey, batch)
+      ? await callGeminiBatch(apiKey, batch, candidateModels)
       : await callGroqBatch(apiKey, batch);
     for (const entry of result) {
       const id = Number(entry?.id);
