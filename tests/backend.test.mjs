@@ -457,6 +457,7 @@ describe('HTTP Server Integration & Security', () => {
     assert.ok(refreshJs.includes('function imageCanonicalKey('), 'refresh script missing imageCanonicalKey');
     assert.ok(refreshJs.includes('function stripDatesAndDatelines('), 'refresh script missing stripDatesAndDatelines');
     assert.ok(refreshJs.includes('async function callGroqBatch('), 'refresh script missing callGroqBatch');
+    assert.ok(refreshJs.includes('overlapRatio(trimmed, cleanHead) <= 0.45'), 'refresh script missing non-repetitive subheadline guard');
     assert.ok(appJs.includes('layer.naturalWidth < 760'), 'app.js missing HD naturalWidth guard');
   });
 });

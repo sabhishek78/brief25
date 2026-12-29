@@ -207,11 +207,19 @@ function polishHeadline(raw = '') {
   text = stripDatesAndDatelines(text);
   text = text
     .replace(/,\s*record\s+date\s+(?:tomorrow|soon|today|set)\b/gi, '')
+    .replace(/,\s*(?:buy|sell|hold|buy\s+or\s+sell|should\s+you\s+buy\??|check\s+details?)\s*$/i, '')
     .replace(/\s*[|¦│]+\s*/g, ': ')
     .replace(/\s*;\s*/g, ', ')
     .replace(/\s*:\s*:\s*/g, ': ')
     .replace(/\s{2,}/g, ' ')
     .replace(/^[\s:|,–—-]+|[\s:|,–—-]+$/g, '');
+  // Cap sprawling 3+ clause headlines cleanly without cutting mid-phrase
+  if (text.length > 115) {
+    const parts = text.split(/,\s+/);
+    if (parts.length >= 3 && `${parts[0]}, ${parts[1]}`.length >= 52) {
+      text = `${parts[0]}, ${parts[1]}`.trim();
+    }
+  }
   text = normalizeHeadlineCasing(text);
   // Ensure clean capitalization on the very first letter
   if (text && /^[a-z]/.test(text)) {
@@ -776,7 +784,7 @@ async function fetchArticleDetails(url, rssText, headline) {
 
   // Prefer fuller article sentences while keeping clean RSS lead first if unique
   const combined = [...rssCandidates, ...paraCandidates];
-  const unique = selectUniqueSentences(combined, headline, 5);
+  const unique = selectUniqueSentences(combined, headline, 6);
   if (unique.length >= 1) return { articleSentences: unique, extraImages };
 
   // Last resort if RSS text had no trailing period
@@ -805,7 +813,7 @@ async function runWithConcurrency(items, concurrency, fn) {
   return results;
 }
 
-function trimSpokenLine(raw = '', maxChars = 165) {
+function trimSpokenLine(raw = '', maxChars = 128) {
   let line = stripDatesAndDatelines(cleanSpokenScript(raw, 'en'));
   if (!line) return '';
   if (line.length > maxChars) {
@@ -815,11 +823,21 @@ function trimSpokenLine(raw = '', maxChars = 165) {
       windowText.lastIndexOf(', which '),
       windowText.lastIndexOf(', while '),
       windowText.lastIndexOf(', with '),
+      windowText.lastIndexOf(', as '),
+      windowText.lastIndexOf(', after '),
+      windowText.lastIndexOf(', where '),
+      windowText.lastIndexOf(', including '),
+      windowText.lastIndexOf(', following '),
       windowText.lastIndexOf('; ')
-    ].filter((idx) => idx >= 58);
+    ].filter((idx) => idx >= 52);
     if (breaks.length > 0) {
       const cut = Math.max(...breaks);
       line = `${line.slice(0, cut).trim().replace(/[,;:\s]+$/, '')}.`;
+    } else {
+      const commaIdx = windowText.lastIndexOf(', ');
+      if (commaIdx >= 62) {
+        line = `${line.slice(0, commaIdx).trim().replace(/[,;:\s]+$/, '')}.`;
+      }
     }
   }
   if (!/[.!?]$/.test(line)) line = `${line}.`;
@@ -834,17 +852,23 @@ function buildEnglishCopy(item) {
   const cleanHead = cleanHeadlineText(item.headline).replace(/[.!?]+$/, '').trim();
   const sents = Array.isArray(item.articleSentences) ? item.articleSentences : [];
 
+  // Only keep a subheadline if it is brief AND adds genuinely NEW info (never repeats the headline)
   let firstLine = '';
   for (const cand of sents) {
-    const trimmed = trimSpokenLine(cand, 165);
-    if (trimmed && trimmed.length >= 28 && !isBrokenDateSentence(trimmed)) {
+    const trimmed = trimSpokenLine(cand, 128);
+    if (
+      trimmed &&
+      trimmed.length >= 26 &&
+      !isBrokenDateSentence(trimmed) &&
+      overlapRatio(trimmed, cleanHead) <= 0.45
+    ) {
       firstLine = trimmed;
       break;
     }
   }
-  const summary = firstLine || `${cleanHead}.`;
+  const summary = firstLine;
 
-  // Snappy audio brief: headline + 1 crisp conversational summary sentence
+  // Snappy audio brief: headline + 1 brief non-repetitive line (or just headline if none adds new info)
   const script = cleanSpokenScript(
     firstLine ? `${cleanHead}. ${firstLine}` : `${cleanHead}.`,
     'en'
@@ -857,7 +881,7 @@ function buildEnglishCopy(item) {
     if (bullets.length >= 3) break;
   }
   if (bullets.length === 0) bullets.push(`${cleanHead}.`);
-  if (bullets.length < 2) bullets.push(summary);
+  if (bullets.length < 2) bullets.push(summary || `${cleanHead}.`);
   while (bullets.length < 3) {
     bullets.push(`Further developments continue to unfold around this story.`);
   }
@@ -1001,7 +1025,10 @@ async function translateFieldMyMemory(text, stats) {
 async function enrichZeroKeyItem(item, stats) {
   const categoryKey = VALID_CATEGORIES.includes(item.categoryKey) ? item.categoryKey : classifyCategory(item.headline);
   const en = buildEnglishCopy(item);
-  const fields = [en.headline, en.summary, en.script, en.bullets[0], en.bullets[1], en.bullets[2]];
+  const hasSummary = Boolean(en.summary);
+  const fields = hasSummary
+    ? [en.headline, en.summary, en.script, en.bullets[0], en.bullets[1], en.bullets[2]]
+    : [en.headline, en.script, en.bullets[0], en.bullets[1], en.bullets[2]];
 
   let translated = await translateBatchGtx(fields, stats);
   if (translated) {
@@ -1020,15 +1047,22 @@ async function enrichZeroKeyItem(item, stats) {
         translated = mmResults;
       } else {
         stats.fallback += 1;
-        translated = ['', '', '', '', '', ''];
+        translated = fields.map(() => '');
       }
     }
   }
 
-  const [hiHead, hiSummary, hiScript, hiB0, hiB1, hiB2] = translated;
+  const hiHead = translated[0];
+  const hiSummary = hasSummary ? translated[1] : '';
+  const offset = hasSummary ? 2 : 1;
+  const hiScript = translated[offset];
+  const hiB0 = translated[offset + 1];
+  const hiB1 = translated[offset + 2];
+  const hiB2 = translated[offset + 3];
+
   const hi = {
     headline: hiHead || item.headline,
-    summary: hiSummary || hiHead || en.summary,
+    summary: hasSummary ? (hiSummary || '') : '',
     script: hiScript || hiHead || en.script,
     bullets: [
       hiB0 || hiHead || en.bullets[0],
@@ -1051,8 +1085,11 @@ function isValidEnrichedStory(obj) {
   for (const lang of ['en', 'hi']) {
     const c = obj[lang];
     if (!c || typeof c !== 'object') return false;
-    if (!String(c.headline || '').trim()) return false;
-    if (!String(c.summary || '').trim()) return false;
+    const h = String(c.headline || '').trim();
+    const s = String(c.summary || '').trim();
+    if (!h) return false;
+    if (!s || s.length > 180) return false;
+    if (lang === 'en' && normalizeHeadlineKey(h) === normalizeHeadlineKey(s)) return false;
     if (!String(c.script || '').trim()) return false;
     if (!Array.isArray(c.bullets) || c.bullets.length !== 3) return false;
     if (c.bullets.some((b) => !String(b || '').trim())) return false;
@@ -1066,18 +1103,18 @@ function buildEditorialPrompt(payloadItems, wrapInObject = false) {
     : 'Return ONLY a valid JSON array with one object per input item, preserving each exact "id".';
 
   return `You are a warm, sharp friend casually catching a listener up on today's top news for Brief25.
-Rewrite these news items so they sound catchy, relaxed, natural, and genuinely interesting to hear aloud — NEVER stiff or robotic wire-service copy.
+Rewrite each item into a brief, catchy, NON-REPETITIVE headline + subheadline pair — NEVER stiff wire-service copy.
 
 Strict rules:
 - Stay 100% factually faithful to each headline and articleSummary. Do NOT invent numbers, quotes, claims, or outcomes.
 - ZERO dates, ZERO weekdays ("on Monday", "Dec 28", "in 2026"), ZERO wire-agency tags ("PTI", "Reuters", "ANI"), and ZERO bureaucratic jargon.
-- "en.headline": catchy, spoken-friendly, active voice, 7-13 words. No clickbait tails ("Check price", "Here's how", "Live Updates:"), no semicolons.
-- "en.summary": 1 crisp informal-informative sentence (12-19 words) explaining what actually happened or why it matters.
-- "en.script": strictly the rewritten headline followed by that 1 short summary sentence (20-32 words total).
+- "en.headline": 6-11 words max, catchy, active voice, natural spoken English. No clickbait tails ("Check price", "Here's how", "Live Updates:", ", buy"), no semicolons.
+- "en.summary" (subheadline): 10-18 words max (<= 115 characters). MUST NOT repeat the headline's words or main point! Instead give ONE important additional detail from the article (a key number, reason, impact, or what happens next).
+- "en.script": strictly the rewritten headline followed by that 1 short subheadline sentence (20-29 words total).
 - Do NOT say "Reported by", "According to [outlet]", or read source names/URLs/vertical bars aloud.
 - "bullets": array of exactly 3 short factual takeaway strings (also date/agency-free).
 - "categoryKey" must be one of: ${VALID_CATEGORIES.join(', ')}.
-- "hi" must read like a charismatic, friendly Hindi radio host speaking natural everyday Devanagari Hindi — NOT literal machine translation or Hinglish!
+- "hi" must follow the exact same brief, non-repetitive headline + additional-detail subheadline rule in warm, everyday Devanagari Hindi (like a friendly Hindi radio host, NOT stiff literal translation or Hinglish!).
 - ${formatLine}
 
 Schema for each story object:
